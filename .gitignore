@@ -1,0 +1,23 @@
+# Dependencies and Next.js output
+node_modules/
+.next/
+out/
+
+# Test and coverage artifacts
+coverage/
+test-results/
+playwright-report/
+
+# Environment and local credentials
+.env
+.env.*
+!.env.example
+.amplify/
+
+# Locally downloaded access guide; contains sensitive operational information
+docs/amplify-student-setup.md
+
+# Local tools and OS files
+.vercel/
+.DS_Store
+*.log
