@@ -8,13 +8,15 @@ Vitrina Sport is a bilingual sports-commerce implementation showcase built with 
 
 | Surface | URL |
 |---|---|
-| Custom-domain storefront | `https://vitrina.alejoanaya.dev` |
+| Production storefront | `https://vitrina.alejoanaya.dev` |
+| Production Spanish storefront | `https://vitrina.alejoanaya.dev/es` |
+| Production English storefront | `https://vitrina.alejoanaya.dev/en` |
+| Gen 3 default production URL | `https://la-vitrina.amplify.app` |
 | Gen 3 Spanish preview | `https://preview-7qxa--la-vitrina.amplify.app/es` |
-| Gen 3 English preview | `https://preview-7qxa--la-vitrina.amplify.app/en` |
 | Repository | `https://github.com/Alejandro-Agudelo-Anaya/La-Vitrina` |
 | Local app | `http://localhost:3000` |
 
-The custom domain currently serves the verified static storefront from the existing Amplify Hosting app. A separate Amplify Gen 3 app now runs in preview with managed PostgreSQL, Better Auth configuration, four applied migrations, and seeded inventory. Production/domain migration requires an explicit cutover decision because the custom domain is still owned by the legacy app.
+`vitrina.alejoanaya.dev` now serves the Amplify Gen 3 production environment. Production and preview each have their own managed PostgreSQL backend, Better Auth configuration, four applied migrations, and seeded inventory. The domain was moved from the legacy Amplify Hosting app after the Gen 3 production health check succeeded.
 
 ## Current Status
 
@@ -174,11 +176,12 @@ Production deployment requires explicit confirmation:
 aws amplifygen3 deploy --env production --profile amplify-student
 ```
 
-The `amplify-student` profile has the permissions required by the verified preview workflow. The first successful Gen 3 deployment applied all four migrations; the second deployment applied zero and skipped four. Cloud inventory is seeded with `seed.sql` through the official `backend seed` command.
+The `amplify-student` profile has the permissions required for the verified preview and production workflows. The first successful deployment to each environment applied four migrations; redeployments skipped the already-applied migrations. Cloud inventory is seeded with `seed.sql` through the official `backend seed` command.
 
 ```bash
 aws amplifygen3 backend seed --app la-vitrina --env preview --file seed.sql --profile amplify-student
-aws amplifygen3 db query --app la-vitrina --env preview \
+aws amplifygen3 backend seed --app la-vitrina --env production --file seed.sql --profile amplify-student
+aws amplifygen3 db query --app la-vitrina --env production \
   "select count(*) from public.products" --profile amplify-student
 ```
 
