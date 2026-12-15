@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 import { reconcileGuestOrder } from "@/features/checkout/services/payment-reconciliation-service";
+import { reconcileMembershipOrder } from "@/features/membership/services/membership-service";
 import { getAdminDatabase } from "@/infrastructure/database/client";
-import { payments, webhookEvents } from "@/infrastructure/database/schema";
+import { orders, payments, webhookEvents } from "@/infrastructure/database/schema";
 import {
   checkoutNotificationSchema,
   getNotificationEventKey,
@@ -20,8 +21,14 @@ export async function POST(request: Request) {
     const { database } = await getAdminDatabase();
 
     const [payment] = await database
-      .select({ id: payments.id, orderId: payments.orderId })
+      .select({
+        id: payments.id,
+        orderId: payments.orderId,
+        flow: payments.flow,
+        ownerId: orders.ownerId,
+      })
       .from(payments)
+      .innerJoin(orders, eq(payments.orderId, orders.id))
       .where(eq(payments.requestId, notification.requestId))
       .limit(1);
 
@@ -40,7 +47,11 @@ export async function POST(request: Request) {
 
     if (!valid || !payment) return NextResponse.json({ accepted: false }, { status: 202 });
     if (event) {
-      await reconcileGuestOrder(payment.orderId);
+      if (payment.flow === "membership_subscription" && payment.ownerId) {
+        await reconcileMembershipOrder(payment.ownerId, payment.orderId);
+      } else {
+        await reconcileGuestOrder(payment.orderId);
+      }
       await database
         .update(webhookEvents)
         .set({ processed: true, processedAt: new Date() })
