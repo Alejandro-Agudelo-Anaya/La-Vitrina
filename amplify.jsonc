@@ -1,0 +1,20 @@
+{
+  "name": "la-vitrina",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "La-Vitrina",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
+  }
+}

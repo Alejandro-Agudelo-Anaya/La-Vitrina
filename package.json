@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "NODE_OPTIONS=--max-old-space-size=1536 next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -13,10 +13,14 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "db:seed": "tsx scripts/seed-catalog.ts",
     "validate": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
+    "@aws-amplifygen3/auth-js": "^1.0.0",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/db-js": "^1.0.0",
+    "@aws-amplifygen3/postgrest-js": "^1.0.0",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",

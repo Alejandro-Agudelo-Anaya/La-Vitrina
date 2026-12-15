@@ -4,6 +4,10 @@ import type {
   Product,
   ProductVariant,
 } from "@/features/catalog/domain/product";
+import {
+  DatabaseCatalogRepository,
+  hasAmplifyDatabaseConfiguration,
+} from "@/features/catalog/services/database-catalog-repository";
 
 export type CatalogQuery = {
   category?: Product["category"];
@@ -15,12 +19,12 @@ export type CatalogQuery = {
 export interface CatalogService {
   listProducts(query?: CatalogQuery): Promise<Product[]>;
   getProductBySlug(slug: string): Promise<Product | null>;
-  getFeaturedProduct(): Promise<Product>;
+  getFeaturedProduct(locale?: Locale): Promise<Product>;
   getAvailableVariants(product: Product): ProductVariant[];
   getPrice(product: Product, hasMembership: boolean): number;
 }
 
-class SeedCatalogService implements CatalogService {
+class SeedCatalogRepository {
   async listProducts(query: CatalogQuery = {}): Promise<Product[]> {
     const normalizedSearch = query.search?.trim().toLocaleLowerCase() ?? "";
     const locale = query.locale ?? "es";
@@ -52,6 +56,29 @@ class SeedCatalogService implements CatalogService {
     }
     return featured;
   }
+}
+
+class CatalogApplicationService implements CatalogService {
+  private readonly seedRepository = new SeedCatalogRepository();
+  private readonly databaseRepository = new DatabaseCatalogRepository();
+
+  private get repository() {
+    return hasAmplifyDatabaseConfiguration()
+      ? this.databaseRepository
+      : this.seedRepository;
+  }
+
+  listProducts(query?: CatalogQuery): Promise<Product[]> {
+    return this.repository.listProducts(query);
+  }
+
+  getProductBySlug(slug: string): Promise<Product | null> {
+    return this.repository.getProductBySlug(slug);
+  }
+
+  getFeaturedProduct(locale: Locale = "es"): Promise<Product> {
+    return this.repository.getFeaturedProduct(locale);
+  }
 
   getAvailableVariants(product: Product): ProductVariant[] {
     return product.variants.filter((variant) => variant.stock > 0);
@@ -64,4 +91,4 @@ class SeedCatalogService implements CatalogService {
   }
 }
 
-export const catalogService: CatalogService = new SeedCatalogService();
+export const catalogService: CatalogService = new CatalogApplicationService();

@@ -22,3 +22,6 @@ docs/amplify-student-setup.md
 .vercel/
 .DS_Store
 *.log
+
+.secrets/
+/amplify.local.json
