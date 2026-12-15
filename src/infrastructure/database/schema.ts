@@ -3,6 +3,7 @@ import {
   boolean,
   char,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -123,3 +124,67 @@ export const cartItems = pgTable(
   },
   (table) => [unique().on(table.cartId, table.variantId)],
 );
+
+export const orders = pgTable("orders", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  reference: text("reference").notNull().unique(),
+  ownerId: text("owner_id"),
+  guestHandleHash: text("guest_handle_hash"),
+  deliveryAddress: jsonb("delivery_address").notNull(),
+  status: text("status").notNull().default("created"),
+  totalMinor: bigint("total_minor", { mode: "number" }).notNull(),
+  currency: char("currency", { length: 3 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const orderItems = pgTable("order_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  variantId: uuid("variant_id")
+    .notNull()
+    .references(() => productVariants.id, { onDelete: "restrict" }),
+  productNameSnapshot: text("product_name_snapshot").notNull(),
+  variantSnapshot: jsonb("variant_snapshot").notNull(),
+  quantity: integer("quantity").notNull(),
+  unitPriceMinor: bigint("unit_price_minor", { mode: "number" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const payments = pgTable("payments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id")
+    .notNull()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(),
+  flow: text("flow").notNull(),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  merchantReference: text("merchant_reference").notNull(),
+  requestId: bigint("request_id", { mode: "number" }),
+  internalReference: bigint("internal_reference", { mode: "number" }),
+  status: text("status").notNull(),
+  reason: text("reason"),
+  providerMessage: text("provider_message"),
+  amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+  currency: char("currency", { length: 3 }).notNull(),
+  authorizationCode: text("authorization_code"),
+  receipt: text("receipt"),
+  redactedResponse: jsonb("redacted_response").notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const paymentEvents = pgTable("payment_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  paymentId: uuid("payment_id")
+    .notNull()
+    .references(() => payments.id, { onDelete: "cascade" }),
+  eventType: text("event_type").notNull(),
+  previousStatus: text("previous_status"),
+  nextStatus: text("next_status").notNull(),
+  source: text("source").notNull(),
+  payload: jsonb("payload").notNull().default({}),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+});

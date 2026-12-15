@@ -1,0 +1,31 @@
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { getGuestCart, GUEST_COOKIE_NAME } from "@/features/cart/services/cart-service";
+import { CheckoutForm } from "@/features/checkout/components/checkout-form";
+import { isLocale } from "@/i18n/routing";
+
+export const dynamic = "force-dynamic";
+
+export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const handle = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
+  if (!handle) redirect(`/${locale}/cart`);
+  const cart = await getGuestCart(handle);
+  if (cart.items.length === 0) redirect(`/${locale}/cart`);
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-[1400px] px-5 py-14 sm:px-8 lg:px-12">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--action)]">Vitrina / checkout</p>
+        <h1 className="mb-10 mt-3 max-w-3xl font-display text-5xl font-semibold leading-[0.95] sm:text-7xl">{locale === "es" ? "Termina con un pago seguro." : "Finish with a secure payment."}</h1>
+        <CheckoutForm cart={cart} locale={locale} />
+      </main>
+      <SiteFooter locale={locale} />
+    </>
+  );
+}
