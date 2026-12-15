@@ -176,6 +176,89 @@ export const payments = pgTable("payments", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const walletEntries = pgTable("wallet_entries", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  entryType: text("entry_type").notNull(),
+  amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+  currency: char("currency", { length: 3 }).notNull(),
+  balanceAfterMinor: bigint("balance_after_minor", { mode: "number" }).notNull(),
+  uniqueKey: text("unique_key").notNull().unique(),
+  descriptionEs: text("description_es").notNull(),
+  descriptionEn: text("description_en").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const deliveries = pgTable("deliveries", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id")
+    .notNull()
+    .unique()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id"),
+  status: text("status").notNull(),
+  etaAt: timestamp("eta_at", { withTimezone: true }),
+  estimatedDays: integer("estimated_days").notNull().default(4),
+  elapsedDays: integer("elapsed_days").notNull().default(0),
+  lastTransitionAt: timestamp("last_transition_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const deliveryEvents = pgTable("delivery_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  deliveryId: uuid("delivery_id")
+    .notNull()
+    .references(() => deliveries.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id"),
+  status: text("status").notNull(),
+  titleEs: text("title_es").notNull(),
+  titleEn: text("title_en").notNull(),
+  detailEs: text("detail_es"),
+  detailEn: text("detail_en"),
+  simulated: boolean("simulated").notNull().default(false),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  sequenceNo: integer("sequence_no").notNull(),
+});
+
+export const simulationClocks = pgTable("simulation_clocks", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().unique(),
+  simulatedAt: timestamp("simulated_at", { withTimezone: true }).notNull().defaultNow(),
+  speedMultiplier: integer("speed_multiplier").notNull().default(1),
+  running: boolean("running").notNull().default(true),
+  randomSeed: bigint("random_seed", { mode: "number" }).notNull(),
+  lastRealTickAt: timestamp("last_real_tick_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const simulationEvents = pgTable("simulation_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: uuid("entity_id"),
+  eventType: text("event_type").notNull(),
+  fromTime: timestamp("from_time", { withTimezone: true }).notNull(),
+  toTime: timestamp("to_time", { withTimezone: true }).notNull(),
+  payload: jsonb("payload").notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const webhookEvents = pgTable("webhook_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  eventKey: text("event_key").notNull().unique(),
+  product: text("product").notNull(),
+  ownerId: text("owner_id"),
+  paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
+  signatureValid: boolean("signature_valid").notNull(),
+  payload: jsonb("payload").notNull(),
+  processed: boolean("processed").notNull().default(false),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const paymentEvents = pgTable("payment_events", {
   id: uuid("id").defaultRandom().primaryKey(),
   paymentId: uuid("payment_id")

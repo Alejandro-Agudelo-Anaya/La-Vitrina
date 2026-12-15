@@ -4,6 +4,8 @@ import { getAdminDatabase } from "@/infrastructure/database/client";
 import {
   cartItems,
   carts,
+  deliveries,
+  deliveryEvents,
   orderItems,
   orders,
   paymentEvents,
@@ -31,6 +33,7 @@ export async function reconcileGuestOrder(orderId: string): Promise<ReconciledOr
       paymentStatus: payments.status,
       requestId: payments.requestId,
       guestHandleHash: orders.guestHandleHash,
+      ownerId: orders.ownerId,
     })
     .from(orders)
     .innerJoin(payments, eq(payments.orderId, orders.id))
@@ -78,6 +81,31 @@ export async function reconcileGuestOrder(orderId: string): Promise<ReconciledOr
       }
       await transaction.update(orders).set({ status: "paid", updatedAt: new Date() }).where(eq(orders.id, record.orderId));
       await transaction.update(payments).set({ status: "approved", reason: session.status.reason, providerMessage: session.status.message, updatedAt: new Date() }).where(eq(payments.id, record.paymentId));
+      const [delivery] = await transaction
+        .insert(deliveries)
+        .values({
+          orderId: record.orderId,
+          ownerId: record.ownerId,
+          status: "paid",
+          etaAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          estimatedDays: 5,
+          elapsedDays: 0,
+        })
+        .onConflictDoNothing()
+        .returning({ id: deliveries.id });
+      if (delivery) {
+        await transaction.insert(deliveryEvents).values({
+          deliveryId: delivery.id,
+          ownerId: record.ownerId,
+          status: "paid",
+          titleEs: "Pago confirmado",
+          titleEn: "Payment confirmed",
+          detailEs: "Estamos preparando tu pedido.",
+          detailEn: "We are preparing your order.",
+          simulated: false,
+          sequenceNo: 0,
+        });
+      }
       if (record.guestHandleHash) {
         const [cart] = await transaction.select({ id: carts.id }).from(carts).where(eq(carts.guestHandleHash, record.guestHandleHash)).limit(1);
         if (cart) await transaction.delete(cartItems).where(eq(cartItems.cartId, cart.id));

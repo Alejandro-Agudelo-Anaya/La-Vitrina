@@ -50,6 +50,7 @@ function getMajorAmount(minor: number, currency: string) {
 export async function startGuestCheckout(
   guestHandle: string,
   input: StartCheckoutInput,
+  ownerId?: string,
 ) {
   const { database } = await getAdminDatabase();
   const handleHash = hashGuestCartHandle(guestHandle);
@@ -124,6 +125,7 @@ export async function startGuestCheckout(
       .insert(orders)
       .values({
         reference,
+        ownerId,
         guestHandleHash: handleHash,
         deliveryAddress: { ...input.address, ...input.customer },
         status: "payment_pending",

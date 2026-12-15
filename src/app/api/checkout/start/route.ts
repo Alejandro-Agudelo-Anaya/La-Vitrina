@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { getCurrentMember } from "@/features/auth/services/session-service";
 import { GUEST_COOKIE_NAME } from "@/features/cart/services/cart-service";
 import { startCheckoutSchema, startGuestCheckout } from "@/features/checkout/services/checkout-service";
 
@@ -11,7 +12,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const origin = new URL(request.url).origin;
     const input = startCheckoutSchema.parse({ ...body, origin });
-    const result = await startGuestCheckout(handle, input);
+    const member = await getCurrentMember();
+    const result = await startGuestCheckout(handle, input, member?.user.id);
     return NextResponse.json(result);
   } catch (error) {
     return NextResponse.json(
