@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "NODE_OPTIONS=--max-old-space-size=1536 next dev --webpack",
     "build": "next build",
+    "build:legacy-static": "AMPLIFY_LEGACY_STATIC_EXPORT=1 next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
