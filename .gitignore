@@ -3,10 +3,11 @@ node_modules/
 .next/
 out/
 
-# Test and coverage artifacts
+# Test, typecheck, and coverage artifacts
 coverage/
 test-results/
 playwright-report/
+*.tsbuildinfo
 
 # Environment and local credentials
 .env
