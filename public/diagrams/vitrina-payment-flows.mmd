@@ -1,0 +1,32 @@
+sequenceDiagram
+    actor User
+    participant Merchant
+    participant Checkout as Placetopay WebCheckout
+    User->>Merchant: Start order
+    Merchant->>Merchant: Validate price and reserve stock
+    Merchant->>Checkout: POST /api/session
+    Checkout-->>Merchant: requestId + processUrl
+    Merchant-->>User: Redirect to processUrl
+    User->>Checkout: Complete hosted payment
+    Checkout-->>User: Return to returnUrl
+    Checkout-->>Merchant: Signed notification
+    Merchant->>Checkout: POST /api/session/{requestId}
+    Checkout-->>Merchant: Authoritative status
+    Merchant->>Merchant: Reconcile stock/order idempotently
+
+sequenceDiagram
+    actor User
+    participant Merchant
+    participant Gateway as Placetopay Gateway
+    User->>Merchant: Submit test instrument
+    Merchant->>Gateway: POST /gateway/information
+    Gateway-->>Merchant: Provider and conditional requirements
+    Merchant->>User: Request credit/OTP/AVS/bank if required
+    Merchant->>Gateway: POST /gateway/process
+    Gateway-->>Merchant: Status + internalReference
+    alt Pending
+      Merchant->>Gateway: POST /gateway/query every controlled interval
+    else Timeout without response
+      Merchant->>Gateway: POST /gateway/search by reference + amount
+    end
+    Merchant->>Gateway: Transaction action when required
