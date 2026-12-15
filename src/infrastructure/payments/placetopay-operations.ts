@@ -10,6 +10,8 @@ const operationSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("gateway_interests") }),
   z.object({ operation: z.literal("gateway_balance") }),
   z.object({ operation: z.literal("gateway_process") }),
+  z.object({ operation: z.literal("gateway_process_rejected") }),
+  z.object({ operation: z.literal("gateway_process_pending") }),
   z.object({ operation: z.literal("gateway_query"), internalReference: z.number().int() }),
   z.object({ operation: z.literal("gateway_search"), reference: z.string().min(1) }),
   z.object({ operation: z.literal("gateway_action"), internalReference: z.number().int(), action: z.enum(["reverse", "refund", "process", "void", "dispersion", "checkout", "reauthorization", "confirm", "cancel"]), authorization: z.string().optional() }),
@@ -88,7 +90,19 @@ export async function runPlacetopayOperation(rawInput: unknown) {
       result = await runGatewayOperation("/gateway/balance", { ...common, instrument: { card: approvedCard } }, z.unknown());
       break;
     case "gateway_process":
-      result = await runGatewayOperation("/gateway/process", { ...common, instrument: { card: approvedCard }, idempotenceKey: `lab-${Date.now()}`.slice(0, 32) }, z.unknown());
+    case "gateway_process_rejected":
+    case "gateway_process_pending":
+      result = await runGatewayOperation("/gateway/process", {
+        ...common,
+        instrument: {
+          card: input.operation === "gateway_process_rejected"
+            ? { ...approvedCard, number: "4110760000000016" }
+            : input.operation === "gateway_process_pending"
+              ? { ...approvedCard, number: "4110760000000073" }
+              : approvedCard,
+        },
+        idempotenceKey: `lab-${Date.now()}`.slice(0, 32),
+      }, z.unknown());
       break;
     case "gateway_query":
       result = await runGatewayOperation("/gateway/query", { internalReference: input.internalReference, locale: "es_CO" }, z.unknown());

@@ -11,6 +11,8 @@ const operations = [
   ["gateway_interests", "Gateway · Interest calculation"],
   ["gateway_balance", "Gateway · Balance"],
   ["gateway_process", "Gateway · Process approved test payment"],
+  ["gateway_process_rejected", "Gateway · Process rejected test payment"],
+  ["gateway_process_pending", "Gateway · Process pending test payment"],
   ["gateway_query", "Gateway · Query internal reference"],
   ["gateway_search", "Gateway · Search reference/amount"],
   ["gateway_action", "Gateway · Transaction action"],
