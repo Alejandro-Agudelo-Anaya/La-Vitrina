@@ -60,9 +60,9 @@ export const webCheckoutCreateResponseSchema = z.object({
 export const webCheckoutQueryResponseSchema = z.object({
   requestId: z.number(),
   status: statusSchema,
-  request: z.unknown().optional(),
-  payment: z.array(z.unknown()).optional(),
-  subscription: z.unknown().optional(),
+  request: z.unknown().nullable().optional(),
+  payment: z.array(z.unknown()).nullable().optional(),
+  subscription: z.unknown().nullable().optional(),
 });
 
 export function createPlacetopayAuth(options: {
