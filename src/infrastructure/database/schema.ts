@@ -69,6 +69,34 @@ export const productMedia = pgTable("product_media", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const profiles = pgTable("profiles", {
+  ownerId: text("owner_id").primaryKey(),
+  username: text("username").notNull().unique(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  documentId: text("document_id").notNull(),
+  phone: text("phone").notNull(),
+  locale: text("locale").notNull().default("es"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const addresses = pgTable("addresses", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  label: text("label").notNull().default("Home"),
+  lineOne: text("line_one").notNull(),
+  lineTwo: text("line_two"),
+  city: text("city").notNull(),
+  stateRegion: text("state_region").notNull(),
+  postalCode: text("postal_code"),
+  country: char("country", { length: 2 }).notNull().default("CO"),
+  deliveryNotes: text("delivery_notes"),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const carts = pgTable("carts", {
   id: uuid("id").defaultRandom().primaryKey(),
   ownerId: text("owner_id"),
