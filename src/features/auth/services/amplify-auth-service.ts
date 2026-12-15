@@ -8,9 +8,15 @@ import { getInternalEmail } from "@/features/auth/services/internal-identity";
 import { getAdminDatabase } from "@/infrastructure/database/client";
 import { addresses, profiles } from "@/infrastructure/database/schema";
 
+interface AuthUser {
+  id: string;
+  name?: string | null;
+}
+
 interface AuthAnswer {
+  user?: AuthUser | null;
   data?: {
-    user?: { id: string; name?: string | null } | null;
+    user?: AuthUser | null;
     session?: unknown;
   } | null;
   code?: string;
@@ -53,7 +59,7 @@ export async function registerMember(input: RegistrationInput, origin: string) {
     password: input.password,
     name: `${input.firstName} ${input.lastName}`,
   }, origin);
-  const user = payload.data?.user;
+  const user = payload.data?.user ?? payload.user;
   if (!user?.id) throw new Error("Auth provider did not return a user");
 
   const { database } = await getAdminDatabase();
@@ -97,7 +103,7 @@ export async function signInMember(input: LoginInput, origin: string) {
     email,
     password: input.password,
   }, origin);
-  const user = payload.data?.user;
+  const user = payload.data?.user ?? payload.user;
   if (!user?.id) throw new Error("Invalid username or password");
   return { user, setCookieHeaders: response.headers.getSetCookie() };
 }
