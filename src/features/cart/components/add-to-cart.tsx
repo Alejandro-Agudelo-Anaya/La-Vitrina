@@ -13,7 +13,9 @@ interface AddToCartProps {
 
 export function AddToCart({ product, locale }: AddToCartProps) {
   const router = useRouter();
-  const availableVariants = product.variants.filter((variant) => variant.stock > 0);
+  const availableVariants = product.variants.filter(
+    (variant) => variant.stock > 0,
+  );
   const [variantSku, setVariantSku] = useState(availableVariants[0]?.id ?? "");
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -23,21 +25,28 @@ export function AddToCart({ product, locale }: AddToCartProps) {
     setStatus("saving");
     setError(null);
 
-    const response = await fetch("/api/cart", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ variantSku, quantity: 1 }),
-    });
-    const result = await response.json();
+    try {
+      const response = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ variantSku, quantity: 1 }),
+      });
+      const result = await response.json();
 
-    if (!response.ok) {
+      if (!response.ok) {
+        setStatus("idle");
+        setError(String(result.error ?? "Could not update cart"));
+        return;
+      }
+
+      setStatus("saved");
+      router.refresh();
+    } catch {
       setStatus("idle");
-      setError(String(result.error ?? "Could not update cart"));
-      return;
+      setError(
+        locale === "es" ? "Revisa tu conexión." : "Check your connection.",
+      );
     }
-
-    setStatus("saved");
-    router.refresh();
   }
 
   return (
@@ -80,12 +89,31 @@ export function AddToCart({ product, locale }: AddToCartProps) {
           <Basket size={21} aria-hidden="true" />
         )}
         {status === "saving"
-          ? locale === "es" ? "Agregando…" : "Adding…"
+          ? locale === "es"
+            ? "Agregando…"
+            : "Adding…"
           : status === "saved"
-            ? locale === "es" ? "Agregado al carrito" : "Added to cart"
-            : locale === "es" ? "Agregar al carrito" : "Add to cart"}
+            ? locale === "es"
+              ? "Agregado al carrito"
+              : "Added to cart"
+            : locale === "es"
+              ? "Agregar al carrito"
+              : "Add to cart"}
       </button>
-      {error ? <p role="alert" className="mt-3 text-sm text-red-600">{error}</p> : null}
+      {status === "saved" && (
+        <button
+          type="button"
+          onClick={() => router.push(`/${locale}/cart`)}
+          className="mt-3 min-h-12 w-full border border-current font-bold"
+        >
+          {locale === "es" ? "Ver carrito y pagar" : "View cart and pay"} →
+        </button>
+      )}
+      {error ? (
+        <p role="alert" className="mt-3 text-sm text-red-600">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

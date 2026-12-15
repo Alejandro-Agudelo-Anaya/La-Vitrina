@@ -1,3 +1,4 @@
+import { memberHasPremiumAccess } from "@/features/membership/services/membership-service";
 import { randomBytes, createHash } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
@@ -45,7 +46,10 @@ async function getOrCreateCartId(handle: string): Promise<string> {
   return created.id;
 }
 
-export async function getGuestCart(handle: string): Promise<Cart> {
+export async function getGuestCart(
+  handle: string,
+  premium = false,
+): Promise<Cart> {
   const { database } = await getAdminDatabase();
   const handleHash = hashGuestCartHandle(handle);
   const [cart] = await database
@@ -67,7 +71,11 @@ export async function getGuestCart(handle: string): Promise<Cart> {
       size: productVariants.sizeLabel,
       color: productVariants.colorLabel,
       quantity: cartItems.quantity,
-      unitPriceMinor: cartItems.unitPriceMinor,
+      unitPriceMinor: premium
+        ? sql<number>`coalesce(${products.memberPriceMinor}, ${products.priceMinor})`.mapWith(
+            Number,
+          )
+        : products.priceMinor,
       available: productVariants.stockAvailable,
       reserved: productVariants.stockReserved,
     })
@@ -132,10 +140,7 @@ export async function addGuestCartItem(
       .select({ quantity: cartItems.quantity })
       .from(cartItems)
       .where(
-        and(
-          eq(cartItems.cartId, cartId),
-          eq(cartItems.variantId, variant.id),
-        ),
+        and(eq(cartItems.cartId, cartId), eq(cartItems.variantId, variant.id)),
       )
       .limit(1);
 
@@ -165,10 +170,17 @@ export async function addGuestCartItem(
 }
 
 export async function getMemberCart(ownerId: string): Promise<Cart> {
-  return getGuestCart(`owner:${ownerId}`);
+  return getGuestCart(
+    `owner:${ownerId}`,
+    await memberHasPremiumAccess(ownerId),
+  );
 }
 
-export async function addMemberCartItem(ownerId: string, variantSku: string, quantity: number) {
+export async function addMemberCartItem(
+  ownerId: string,
+  variantSku: string,
+  quantity: number,
+) {
   const handle = `owner:${ownerId}`;
   const { database } = await getAdminDatabase();
   const handleHash = hashGuestCartHandle(handle);
@@ -178,13 +190,22 @@ export async function addMemberCartItem(ownerId: string, variantSku: string, qua
     .where(eq(carts.guestHandleHash, handleHash))
     .limit(1);
   if (!existing) {
-    await database.insert(carts).values({ ownerId, guestHandleHash: handleHash, currency: "COP" }).onConflictDoNothing();
+    await database
+      .insert(carts)
+      .values({ ownerId, guestHandleHash: handleHash, currency: "COP" })
+      .onConflictDoNothing();
   }
-  return addGuestCartItem(handle, variantSku, quantity);
+  await addGuestCartItem(handle, variantSku, quantity);
+  return getMemberCart(ownerId);
 }
 
-export async function updateMemberCartItem(ownerId: string, itemId: string, quantity: number) {
-  return updateGuestCartItem(`owner:${ownerId}`, itemId, quantity);
+export async function updateMemberCartItem(
+  ownerId: string,
+  itemId: string,
+  quantity: number,
+) {
+  await updateGuestCartItem(`owner:${ownerId}`, itemId, quantity);
+  return getMemberCart(ownerId);
 }
 
 export async function mergeGuestCart(ownerId: string, guestHandle: string) {
@@ -206,10 +227,16 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
       .limit(1);
     if (!ownerCart || !guestCart || ownerCart.id === guestCart.id) return;
 
-    const lines = await transaction.select().from(cartItems).where(eq(cartItems.cartId, guestCart.id));
+    const lines = await transaction
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.cartId, guestCart.id));
     for (const line of lines) {
       const [inventory] = await transaction
-        .select({ available: productVariants.stockAvailable, reserved: productVariants.stockReserved })
+        .select({
+          available: productVariants.stockAvailable,
+          reserved: productVariants.stockReserved,
+        })
         .from(productVariants)
         .where(eq(productVariants.id, line.variantId))
         .limit(1)
@@ -217,25 +244,37 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
       const [existingLine] = await transaction
         .select({ quantity: cartItems.quantity })
         .from(cartItems)
-        .where(and(eq(cartItems.cartId, ownerCart.id), eq(cartItems.variantId, line.variantId)))
+        .where(
+          and(
+            eq(cartItems.cartId, ownerCart.id),
+            eq(cartItems.variantId, line.variantId),
+          ),
+        )
         .limit(1);
-      if (!inventory || (existingLine?.quantity ?? 0) + line.quantity > inventory.available - inventory.reserved) {
+      if (
+        !inventory ||
+        (existingLine?.quantity ?? 0) + line.quantity >
+          inventory.available - inventory.reserved
+      ) {
         throw new RangeError("Insufficient stock while merging carts");
       }
 
-      await transaction.insert(cartItems).values({
-        cartId: ownerCart.id,
-        variantId: line.variantId,
-        quantity: line.quantity,
-        unitPriceMinor: line.unitPriceMinor,
-      }).onConflictDoUpdate({
-        target: [cartItems.cartId, cartItems.variantId],
-        set: {
-          quantity: sql`${cartItems.quantity} + ${line.quantity}`,
+      await transaction
+        .insert(cartItems)
+        .values({
+          cartId: ownerCart.id,
+          variantId: line.variantId,
+          quantity: line.quantity,
           unitPriceMinor: line.unitPriceMinor,
-          updatedAt: new Date(),
-        },
-      });
+        })
+        .onConflictDoUpdate({
+          target: [cartItems.cartId, cartItems.variantId],
+          set: {
+            quantity: sql`${cartItems.quantity} + ${line.quantity}`,
+            unitPriceMinor: line.unitPriceMinor,
+            updatedAt: new Date(),
+          },
+        });
     }
     await transaction.delete(carts).where(eq(carts.id, guestCart.id));
   });

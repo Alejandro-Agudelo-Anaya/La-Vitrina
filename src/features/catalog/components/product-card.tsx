@@ -17,7 +17,7 @@ export function ProductCard({ product, locale }: ProductCardProps) {
     0,
   );
   const isPremium = product.premiumOnly;
-  const href = isPremium ? `/${locale}/membership` : `/${locale}/shop/${product.slug}`;
+  const href = `/${locale}/shop/${product.slug}`;
   const localeForMoney = locale === "es" ? "es-CO" : "en-US";
   const actionLabel = isPremium
     ? locale === "es"
@@ -28,7 +28,7 @@ export function ProductCard({ product, locale }: ProductCardProps) {
       : `View ${name}`;
 
   return (
-    <article className="group grid h-full grid-rows-[auto_1fr] bg-white text-[var(--ink)]">
+    <article className="group relative grid h-full grid-rows-[auto_1fr] bg-[var(--surface)] text-[var(--ink)]">
       <div className="relative aspect-[4/5] overflow-hidden bg-[#e9e6dd]">
         <Image
           src={product.media[0]?.src ?? "/brand/vitrina-mark.png"}
@@ -55,22 +55,32 @@ export function ProductCard({ product, locale }: ProductCardProps) {
       </div>
 
       <div className="grid min-h-48 grid-rows-[auto_auto_1fr_auto] gap-2 p-4 sm:p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-black/45">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">
           {product.category}
         </p>
-        <h3 className="font-display text-2xl font-semibold leading-none">{name}</h3>
-        <p className="line-clamp-2 pt-1 text-sm leading-6 text-black/60">
+        <h3 className="font-display text-2xl font-semibold leading-none">
+          {name}
+        </h3>
+        <p className="line-clamp-2 pt-1 text-sm leading-6 text-[var(--muted)]">
           {product.description[locale]}
         </p>
-        <div className="flex items-end justify-between gap-4 border-t border-black/10 pt-4">
+        <div className="flex items-end justify-between gap-4 border-t border-[var(--line)] pt-4">
           <p className="grid font-mono text-sm font-semibold">
-            <span>{formatMoney(product.priceMinor, product.currency, localeForMoney)}</span>
-            <span className="text-[10px] font-medium text-black/40">{product.currency}</span>
+            <span>
+              {formatMoney(
+                product.priceMinor,
+                product.currency,
+                localeForMoney,
+              )}
+            </span>
+            <span className="text-[10px] font-medium text-[var(--muted)]">
+              {product.currency}
+            </span>
           </p>
           <Link
             href={href}
             aria-label={actionLabel}
-            className="inline-grid size-11 place-items-center bg-[var(--ink)] text-white transition hover:bg-[var(--action)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]"
+            className="inline-grid size-11 place-items-center bg-[var(--ink)] text-[var(--canvas)] after:absolute after:inset-0 transition group-hover:bg-[var(--signal)] group-hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--action)]"
           >
             <ArrowUpRight size={20} weight="bold" aria-hidden="true" />
           </Link>
