@@ -79,12 +79,18 @@ export default async function CheckoutResultPage({
                     ? "Puedes revisar el carrito y elegir otro método."
                     : "Review your cart and try another method."}
           </p>
+          {result.initial && (
+            <p className="mt-6 font-mono text-sm">
+              {es ? "Respuesta inicial" : "Initial response"} · {result.initial}{" "}
+              → {result.paymentStatus.toUpperCase()}
+            </p>
+          )}
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link
-              href={`/${locale}/account/orders`}
+              href={`/${locale}/cart#recent`}
               className="inline-flex min-h-12 items-center bg-[var(--ink)] px-5 font-bold text-[var(--canvas)]"
             >
-              {locale === "es" ? "Ver pedidos" : "View orders"}
+              {locale === "es" ? "Pagos recientes" : "Recent payments"}
             </Link>
             {result.resume && (
               <a

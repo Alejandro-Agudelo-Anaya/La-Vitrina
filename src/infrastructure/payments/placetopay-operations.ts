@@ -458,6 +458,7 @@ async function checkoutGatewayInvalidate(token: string) {
     process.env.PLACETOPAY_GATEWAY_BASE_URL ??
     "https://api-test.placetopay.com/rest";
   const response = await fetch(`${config.replace(/\/$/, "")}/invalidate`, {
+    signal: AbortSignal.timeout(20000),
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -467,6 +468,16 @@ async function checkoutGatewayInvalidate(token: string) {
     }),
   });
   const payload: unknown = await response.json().catch(() => ({}));
+  if (response.status === 404) {
+    const fallback = await checkoutPost("/api/instrument/invalidate", {
+      instrument: { token: { token } },
+      locale: "es_CO",
+    });
+    return {
+      ...z.object({ status: z.unknown() }).parse(fallback),
+      endpoint: "/api/instrument/invalidate",
+    };
+  }
   if (!response.ok)
     throw new Error(`Placetopay invalidation failed: HTTP ${response.status}`);
   return payload;

@@ -27,7 +27,7 @@ const membershipSubscriptionSchema = z
         z.object({
           keyword: z.string(),
           value: z.string().nullable(),
-          displayOn: z.string(),
+          displayOn: z.string().nullable().optional(),
         }),
       )
       .nullable()

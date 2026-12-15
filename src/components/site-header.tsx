@@ -149,11 +149,15 @@ export function SiteHeader() {
 
       {menuOpen ? (
         <nav
-          className="border-t border-black/10 bg-[var(--canvas)] px-5 py-5 xl:hidden"
+          className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-[var(--line)] bg-[var(--canvas)] px-5 py-5 xl:hidden"
           aria-label="Mobile navigation"
         >
           <div className="grid gap-1">
-            {navItems.map(([label, href]) => (
+            {[
+              ...navItems,
+              [t("account"), `/${locale}/account`],
+              [t("search"), `/${locale}/shop#catalog-search`],
+            ].map(([label, href]) => (
               <Link
                 key={href}
                 href={href}

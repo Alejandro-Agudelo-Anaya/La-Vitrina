@@ -11,7 +11,7 @@ import {
   getMemberWallet,
   listMemberOrders,
 } from "@/features/orders/services/order-service";
-import { getSimulationClock } from "@/features/orders/services/simulation-service";
+import { syncSimulationClock } from "@/features/orders/services/simulation-service";
 import { isLocale } from "@/i18n/routing";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +25,10 @@ export default async function OrdersPage({
   if (!isLocale(locale)) notFound();
   const member = await getCurrentMember();
   if (!member) redirect(`/${locale}/account`);
-  const [orderList, wallet, clock] = await Promise.all([
+  const clock = await syncSimulationClock(member.user.id);
+  const [orderList, wallet] = await Promise.all([
     listMemberOrders(member.user.id),
     getMemberWallet(member.user.id),
-    getSimulationClock(member.user.id),
   ]);
   const moneyLocale = locale === "es" ? "es-CO" : "en-US";
 

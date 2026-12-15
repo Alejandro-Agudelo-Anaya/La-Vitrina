@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { recentCartOrders } from "@/features/checkout/services/checkout-service";
+import { formatMoney } from "@/features/catalog/domain/money";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -29,10 +32,57 @@ export default async function CartPage({ params }: CartPageProps) {
       ? await getGuestCart(handle)
       : { currency: "COP", items: [] };
 
+  const historyHandle = member ? `owner:${member.user.id}` : handle;
+  const recent = historyHandle ? await recentCartOrders(historyHandle) : [];
+  const es = locale === "es";
+  const labels: Record<string, string> = {
+    pending: "Pendiente",
+    approved: "Aprobado",
+    rejected: "Rechazado",
+    failed: "Fallido",
+    cancelled: "Cancelado",
+  };
   return (
     <>
       <SiteHeader />
-      <main><CartView initialCart={cart} locale={locale} /></main>
+      <main>
+        {recent.some((o) => o.status === "pending") && (
+          <a
+            className="block bg-[var(--signal)] p-4 text-center font-bold text-black"
+            href="#recent"
+          >
+            {es
+              ? "Tienes pagos pendientes. Consúltalos antes de volver a pagar."
+              : "Pending payments. Check them before paying again."}{" "}
+            ↓
+          </a>
+        )}
+        <CartView initialCart={cart} locale={locale} />
+        {recent.length > 0 && (
+          <section
+            id="recent"
+            className="mx-auto max-w-[1400px] scroll-mt-24 px-5 pb-16 lg:px-12"
+          >
+            <h2 className="mb-5 font-display text-3xl font-semibold">
+              {es ? "Pagos recientes" : "Recent payments"}
+            </h2>
+            {recent.map((o) => (
+              <Link
+                key={o.id}
+                prefetch={false}
+                className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] py-5 hover:underline"
+                href={`/${locale}/checkout/result?order=${o.id}`}
+              >
+                <span className="font-mono text-sm">{o.reference}</span>
+                <strong>
+                  {formatMoney(o.amount, o.currency, es ? "es-CO" : "en-US")}
+                </strong>
+                <span>{es ? (labels[o.status] ?? o.status) : o.status} →</span>
+              </Link>
+            ))}
+          </section>
+        )}
+      </main>
       <SiteFooter locale={locale} />
     </>
   );

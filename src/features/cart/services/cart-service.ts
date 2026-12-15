@@ -112,6 +112,7 @@ export async function addGuestCartItem(
   handle: string,
   variantSku: string,
   quantity: number,
+  premium = false,
 ): Promise<Cart> {
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) {
     throw new RangeError("Quantity must be between 1 and 20");
@@ -124,6 +125,8 @@ export async function addGuestCartItem(
     const [variant] = await transaction
       .select({
         id: productVariants.id,
+        premiumOnly: products.premiumOnly,
+        published: products.published,
         stockAvailable: productVariants.stockAvailable,
         stockReserved: productVariants.stockReserved,
         priceMinor: products.priceMinor,
@@ -133,7 +136,8 @@ export async function addGuestCartItem(
       .where(eq(productVariants.sku, variantSku))
       .limit(1);
 
-    if (!variant) throw new Error("Product variant was not found");
+    if (!variant?.published || (variant.premiumOnly && !premium))
+      throw new Error("Product unavailable");
     const available = variant.stockAvailable - variant.stockReserved;
 
     const [currentLine] = await transaction
@@ -195,7 +199,12 @@ export async function addMemberCartItem(
       .values({ ownerId, guestHandleHash: handleHash, currency: "COP" })
       .onConflictDoNothing();
   }
-  await addGuestCartItem(handle, variantSku, quantity);
+  await addGuestCartItem(
+    handle,
+    variantSku,
+    quantity,
+    await memberHasPremiumAccess(ownerId),
+  );
   return getMemberCart(ownerId);
 }
 

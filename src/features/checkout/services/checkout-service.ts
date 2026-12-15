@@ -351,3 +351,20 @@ export async function startGuestCheckout(
     throw error;
   }
 }
+
+export async function recentCartOrders(handle: string) {
+  const { database } = await getAdminDatabase();
+  return database
+    .select({
+      id: orders.id,
+      reference: orders.reference,
+      status: payments.status,
+      amount: orders.totalMinor,
+      currency: orders.currency,
+    })
+    .from(orders)
+    .innerJoin(payments, eq(orders.id, payments.orderId))
+    .where(eq(orders.guestHandleHash, hashGuestCartHandle(handle)))
+    .orderBy(sql`${orders.createdAt} desc`)
+    .limit(4);
+}

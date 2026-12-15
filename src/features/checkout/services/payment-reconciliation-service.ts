@@ -18,6 +18,7 @@ import {
 import { queryWebCheckoutSession } from "@/infrastructure/payments/placetopay-client";
 
 export type ReconciledOrder = {
+  initial?: string;
   method?: string;
   providerId?: number | null;
   resume?: string;
@@ -62,6 +63,9 @@ export async function reconcileGuestOrder(
     reference: record.reference,
     orderStatus: record.orderStatus,
     paymentStatus: record.paymentStatus,
+    initial: gateway
+      ? (record.response as { status?: { status?: string } })?.status?.status
+      : undefined,
     method: gateway ? "API Gateway" : "WebCheckout",
     providerId: gateway ? record.internalReference : record.requestId,
   };
