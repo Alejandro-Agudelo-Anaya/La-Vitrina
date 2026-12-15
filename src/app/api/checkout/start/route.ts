@@ -8,13 +8,13 @@ import { startCheckoutSchema, startGuestCheckout } from "@/features/checkout/ser
 export async function POST(request: Request) {
   try {
     const handle = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
-    if (!handle) throw new Error("Cart was not found");
     const body = await request.json();
     const origin = new URL(request.url).origin;
     const input = startCheckoutSchema.parse({ ...body, origin });
     const member = await getCurrentMember();
+    if (!member && !handle) throw new Error("Cart was not found");
     const result = await startGuestCheckout(
-      member ? `owner:${member.user.id}` : handle,
+      member ? `owner:${member.user.id}` : handle!,
       input,
       member?.user.id,
     );
