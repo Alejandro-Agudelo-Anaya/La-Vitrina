@@ -176,6 +176,51 @@ export const payments = pgTable("payments", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const membershipPlans = pgTable("membership_plans", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  code: text("code").notNull().unique(),
+  nameEs: text("name_es").notNull(),
+  nameEn: text("name_en").notNull(),
+  descriptionEs: text("description_es").notNull(),
+  descriptionEn: text("description_en").notNull(),
+  priceMinor: bigint("price_minor", { mode: "number" }).notNull(),
+  currency: char("currency", { length: 3 }).notNull().default("COP"),
+  intervalMonths: integer("interval_months").notNull().default(1),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const memberships = pgTable("memberships", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().unique(),
+  planId: uuid("plan_id")
+    .notNull()
+    .references(() => membershipPlans.id),
+  status: text("status").notNull(),
+  providerTokenReference: text("provider_token_reference"),
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  renewsAt: timestamp("renews_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const membershipInvoices = pgTable("membership_invoices", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  membershipId: uuid("membership_id")
+    .notNull()
+    .references(() => memberships.id, { onDelete: "cascade" }),
+  paymentId: uuid("payment_id").references(() => payments.id, { onDelete: "set null" }),
+  ownerId: text("owner_id").notNull(),
+  periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
+  periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+  amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+  currency: char("currency", { length: 3 }).notNull(),
+  status: text("status").notNull(),
+  simulated: boolean("simulated").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const walletEntries = pgTable("wallet_entries", {
   id: uuid("id").defaultRandom().primaryKey(),
   ownerId: text("owner_id").notNull(),

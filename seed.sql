@@ -1,5 +1,24 @@
 -- Public reference data for preview and production. Safe to re-run.
 
+insert into public.membership_plans (
+  code, name_es, name_en, description_es, description_en, price_minor,
+  currency, interval_months, active
+) values (
+  'vitrina_plus', 'Vitrina+', 'Vitrina+',
+  'Acceso anticipado, precio de miembro y productos exclusivos.',
+  'Early access, member pricing, and exclusive products.',
+  49900, 'COP', 1, true
+)
+on conflict (code) do update set
+  name_es = excluded.name_es,
+  name_en = excluded.name_en,
+  description_es = excluded.description_es,
+  description_en = excluded.description_en,
+  price_minor = excluded.price_minor,
+  currency = excluded.currency,
+  interval_months = excluded.interval_months,
+  active = excluded.active;
+
 insert into public.categories (slug, name_es, name_en, sort_order, active) values
   ('running', 'Running', 'Running', 0, true),
   ('training', 'Entrenamiento', 'Training', 1, true),

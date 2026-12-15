@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentMember } from "@/features/auth/services/session-service";
 import { AddToCart } from "@/features/cart/components/add-to-cart";
 import { formatMoney } from "@/features/catalog/domain/money";
 import { catalogService } from "@/features/catalog/services/catalog-service";
+import { memberHasPremiumAccess } from "@/features/membership/services/membership-service";
 import { isLocale } from "@/i18n/routing";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (!isLocale(locale)) notFound();
   const product = await catalogService.getProductBySlug(slug);
   if (!product) notFound();
+  const member = await getCurrentMember();
+  const premiumAccess = !product.premiumOnly || (member ? await memberHasPremiumAccess(member.user.id) : false);
 
   const moneyLocale = locale === "es" ? "es-CO" : "en-US";
   const availableStock = product.variants.reduce((total, variant) => total + variant.stock, 0);
@@ -52,7 +56,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <p className="text-xs font-semibold uppercase tracking-[0.12em]">{availableStock} {locale === "es" ? "disponibles" : "available"}</p>
             </div>
 
-            {product.premiumOnly ? (
+            {product.premiumOnly && !premiumAccess ? (
               <div className="mt-7 border border-[var(--signal)] bg-[var(--signal)]/10 p-5">
                 <p className="font-display text-xl font-semibold">Vitrina+</p>
                 <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{locale === "es" ? "Este producto requiere membresía activa. Podrás verlo, pero la compra queda protegida por el servidor." : "This product requires active membership. You can explore it, but purchase is protected server-side."}</p>
