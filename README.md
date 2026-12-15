@@ -1,0 +1,212 @@
+# Vitrina Sport
+
+> Every move, in view.
+
+Vitrina Sport is a bilingual sports-commerce implementation showcase built with Next.js App Router, TypeScript, Tailwind CSS, Zod, Drizzle ORM, and AWS Amplify Gen 3 managed PostgreSQL/Better Auth. It is designed to demonstrate catalog and inventory, guest/member commerce, Placetopay integrations, order tracking, accelerated delivery simulation, and an interactive explanation hub.
+
+## Live URLs
+
+| Surface | URL |
+|---|---|
+| Application | `https://vitrina.alejoanaya.dev` |
+| Spanish storefront | `https://vitrina.alejoanaya.dev/es` |
+| English storefront | `https://vitrina.alejoanaya.dev/en` |
+| Repository | `https://github.com/Alejandro-Agudelo-Anaya/La-Vitrina` |
+| Local app | `http://localhost:3000` |
+
+The existing Amplify Hosting app currently receives static storefront deployments. The Gen 3 PostgreSQL/auth backend is implemented and validated locally. Cloud backend deployment is blocked until the supplied IAM profile receives the required `amplifygen3` permissions; that limitation is documented rather than disguised.
+
+## Current Status
+
+- Bilingual, responsive storefront foundation: implemented and tested.
+- Original raster brand mark and WebP product media: implemented.
+- Real database schema with PostgreSQL, Drizzle, RLS, and grants: implemented and tested locally.
+- Idempotent catalog seed with six products and 17 variants: implemented.
+- Guest cart, checkout, Better Auth username registration, memberships, order simulation, payment adapters, explanation, and diagrams: planned and not yet represented as complete production features.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  U[Shopper] --> N[Next.js App Router]
+  N --> F[Feature UI]
+  F --> S[Service Layer]
+  S --> P[Placetopay Adapters]
+  S --> D[Drizzle Repository]
+  D --> PG[(Amplify PostgreSQL)]
+  N --> A[Amplify Better Auth]
+  PG --> RLS[RLS Policies]
+  J[Lambda + EventBridge Scheduler] --> E[Delivery Simulation Service]
+  E --> PG
+```
+
+### Main Folders
+
+```text
+src/app/                    Next.js App Router routes
+src/components/             Shared UI and providers
+src/features/               Feature-owned domain, UI, data, and services
+src/infrastructure/         Database, auth, payment, scheduler, and storage adapters
+migrations/                 Ordered Amplify PostgreSQL SQL migrations
+scripts/                    Seed and validation commands
+tests/                      Unit, integration, visual, and E2E tests
+public/                     Raster brand and product media
+docs/plans/                 Implementation, UI, and UX plans
+.github/skills/             Project engineering, UI, and UX skills
+```
+
+Features do not import another feature's database schema or internals. Cross-feature behavior goes through public service interfaces.
+
+## Technology
+
+- Next.js 16 App Router with React Server Components
+- TypeScript strict mode
+- Tailwind CSS 4 and CSS design tokens
+- Zod for request/domain validation
+- Drizzle ORM over Amplify Gen 3 PostgreSQL
+- Better Auth managed by Amplify Gen 3
+- Vitest and Testing Library for unit/component tests
+- Playwright for E2E and visual validation
+- Phosphor Icons for commerce/utility iconography
+- Motion for purposeful UI transitions
+
+## Prerequisites
+
+- Node.js 24.24.0 or newer (`nvm use` reads `.nvmrc`)
+- npm 11 or newer
+- Docker or Finch for the local Amplify backend
+- AWS CLI v2 with the `amplifygen3` subcommand for cloud deployment
+- An AWS profile with sufficient Amplify Gen 3 permissions for cloud operations
+
+## Local Setup
+
+```bash
+nvm install
+nvm use
+npm ci
+```
+
+Initialize/start the full local stack:
+
+```bash
+aws amplifygen3 local run
+```
+
+This starts:
+
+- Next.js development server
+- Managed PostgreSQL
+- Amplify auth and Data API
+- Local console
+- Mailpit for local auth emails
+
+The local command injects `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY`. Do not copy these values into a committed `.env` file.
+
+## Database and Seed
+
+The schema is migration-driven. Never use `drizzle-kit push` or let an ORM apply schema.
+
+```bash
+aws amplifygen3 local migration list
+aws amplifygen3 local migration apply
+aws amplifygen3 local db lint --level error --fail-on error
+AMPLIFY_BACKEND_URL=http://localhost:3001 npm run db:seed
+```
+
+The seed is idempotent and writes real rows for:
+
+- Six categories
+- Six products
+- Seventeen product variants and stock levels
+- Six product media records
+
+The local product images are documented in `public/products/README.md`. Replace demonstration media with owned/licensed catalog photography before commercial use.
+
+## Test and Validate
+
+```bash
+npm test
+npm run lint
+npm run typecheck
+npm run build
+npm run validate
+npm run test:coverage
+npm run test:e2e
+```
+
+Current unit/component tests cover money handling, product validation, localized catalog filtering, premium/standard card behavior, and migration RLS/grant coverage. Coverage and E2E reports must be regenerated from actual executions before adding numeric charts to this README.
+
+## Placetopay Sandbox
+
+Use `.env.example` as a names-only reference. Placetopay credentials are server-only and must never use a `NEXT_PUBLIC_` prefix.
+
+Implementation targets:
+
+- WebCheckout session creation, query, cancel, transaction actions, notification verification, token collect, and token invalidation.
+- Gateway information, interests, balance, direct/redirect processing, query, search, transaction actions, tokenization, and invalidation.
+- Idempotent reconciliation for redirects, webhooks, pending outcomes, and network timeouts.
+
+The detailed assessment integration guide is in `docs/placetopay-technical-assessment.md`.
+
+## Security Rules
+
+- Never commit Placetopay `Login`, `SecretKey`, `tranKey`, raw nonce, card number, CVV, or full provider payloads.
+- Never handle payments or secrets in Client Components.
+- Use RLS grants for browser/Data API access. Privileged Drizzle access stays in server-only infrastructure.
+- Store money as integer minor units plus explicit currency.
+- Validate stock and totals on the server; never trust client prices.
+- Verify webhook signatures and authoritative transaction state before fulfillment.
+- Keep cédula/address/profile data in separate protected tables.
+
+## Amplify Deployment
+
+The project uses Amplify Gen 3 configuration in `amplify.jsonc`:
+
+```bash
+aws sts get-caller-identity --profile amplify-student
+aws amplifygen3 app list --profile amplify-student
+aws amplifygen3 deploy --profile amplify-student
+```
+
+Production deployment requires explicit confirmation:
+
+```bash
+aws amplifygen3 deploy --env production --profile amplify-student
+```
+
+The supplied `amplify-student` profile currently fails `amplifygen3:ListApps`, so preview/production Gen 3 deployment and managed backend creation cannot proceed with that IAM policy.
+
+### Existing Legacy Hosting Deploy
+
+The currently assigned Amplify Hosting app can receive a static ZIP. This is a frontend-only fallback, not a substitute for the managed Gen 3 backend:
+
+```bash
+npm run build:legacy-static
+```
+
+The `out/` output is then uploaded through the Amplify `create-deployment` and `start-deployment` APIs. This mode keeps the normal Next.js SSR build unchanged.
+
+## Commit Strategy
+
+Use Conventional Commits and push coherent tested increments:
+
+```text
+chore: ...
+feat(scope): ...
+fix(scope): ...
+test(scope): ...
+docs: ...
+```
+
+Do not commit `.env`, `.secrets/`, `amplify.local.json`, `.amplify/`, local AWS access documents, generated browser evidence containing sensitive data, or build/test artifacts.
+
+## Project Plans and Skills
+
+- `docs/plans/implementation-plan.md`
+- `docs/plans/ui-plan.md`
+- `docs/plans/ux-plan.md`
+- `.github/skills/vitrina-engineering/SKILL.md`
+- `.github/skills/vitrina-ui/SKILL.md`
+- `.github/skills/vitrina-ux/SKILL.md`
+
+These are the source of truth for scope, visual direction, behavior, and engineering boundaries.
