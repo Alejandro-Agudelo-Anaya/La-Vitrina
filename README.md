@@ -174,7 +174,7 @@ Production deployment requires explicit confirmation:
 aws amplifygen3 deploy --env production --profile amplify-student
 ```
 
-The supplied `amplify-student` profile currently fails `amplifygen3:ListApps`, so preview/production Gen 3 deployment and managed backend creation cannot proceed with that IAM policy.
+The supplied `amplify-student` profile can now run `amplifygen3:ListApps`, but it still fails `amplifygen3:GetApp`. The CLI therefore cannot create the `la-vitrina` app or start its preview deployment. The IAM policy documented by AWS for Amplify Gen 3 must include `amplifygen3:*` (including GetApp/Create/Deploy), `amplify:*`, `amplifygen3:Connect`, `signin:CreateOAuth2Token`, and the supporting IAM, ECR, logging, S3, STS, Route 53, WAF, and CloudWatch permissions from the `AmplifyGen3ServiceAccess` policy. Re-run the deployment after that policy is attached; no application code change is required.
 
 ### Existing Legacy Hosting Deploy
 
