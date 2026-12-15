@@ -1,0 +1,46 @@
+{
+  "navigation": {
+    "shop": "Shop",
+    "running": "Running",
+    "training": "Training",
+    "cycling": "Cycling",
+    "football": "Football",
+    "membership": "Vitrina+",
+    "explanation": "How it works",
+    "account": "My account",
+    "cart": "Cart",
+    "search": "Search",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "language": "Switch to Spanish"
+  },
+  "home": {
+    "eyebrow": "Performance drop 01/06",
+    "title": "Velocity Trail 01",
+    "subtitle": "Fast when it accelerates. Steady when the terrain changes.",
+    "primaryAction": "View product",
+    "secondaryAction": "Explore the collection",
+    "priceLabel": "From",
+    "newArrivals": "Made to move. Just landed.",
+    "newArrivalsBody": "Curated equipment for running, training, riding, and trying again.",
+    "shopAll": "Shop everything",
+    "categoryEyebrow": "Choose your ground",
+    "categoryTitle": "Built for how you move",
+    "categoryBody": "Four ways in. One standard of performance.",
+    "membershipEyebrow": "Vitrina+ / early access",
+    "membershipTitle": "What's next, before everyone else.",
+    "membershipBody": "Exclusive pieces, member pricing, renewal history, and benefits that matter in every purchase.",
+    "membershipAction": "Discover Vitrina+",
+    "exploreTitle": "Shop with context. Move with clarity.",
+    "exploreBody": "Real inventory, verifiable payments, delivery tracking, and an experience designed to keep you oriented."
+  },
+  "footer": {
+    "tagline": "Every move, in view.",
+    "documentation": "Documentation",
+    "diagrams": "Diagrams",
+    "support": "Support",
+    "privacy": "Privacy"
+  }
+}

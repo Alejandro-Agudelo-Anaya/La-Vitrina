@@ -1,0 +1,46 @@
+{
+  "navigation": {
+    "shop": "Tienda",
+    "running": "Running",
+    "training": "Entrenamiento",
+    "cycling": "Ciclismo",
+    "football": "Fútbol",
+    "membership": "Vitrina+",
+    "explanation": "Cómo funciona",
+    "account": "Mi cuenta",
+    "cart": "Carrito",
+    "search": "Buscar",
+    "menu": "Menú",
+    "closeMenu": "Cerrar menú",
+    "lightMode": "Activar modo claro",
+    "darkMode": "Activar modo oscuro",
+    "language": "Cambiar a inglés"
+  },
+  "home": {
+    "eyebrow": "Lanzamiento de rendimiento 01/06",
+    "title": "Velocity Trail 01",
+    "subtitle": "Rápida cuando acelera. Estable cuando el terreno cambia.",
+    "primaryAction": "Ver producto",
+    "secondaryAction": "Explorar la colección",
+    "priceLabel": "Precio desde",
+    "newArrivals": "Llegaron para moverse",
+    "newArrivalsBody": "Equipamiento curado para correr, entrenar, rodar y volver a intentarlo.",
+    "shopAll": "Ver toda la tienda",
+    "categoryEyebrow": "Elige tu terreno",
+    "categoryTitle": "Hecho para cómo te mueves",
+    "categoryBody": "Cuatro puertas de entrada. Un mismo estándar de rendimiento.",
+    "membershipEyebrow": "Vitrina+ / acceso anticipado",
+    "membershipTitle": "Lo que sigue, antes que los demás.",
+    "membershipBody": "Acceso a piezas exclusivas, precio de miembro, historial de renovaciones y beneficios que se sienten en cada compra.",
+    "membershipAction": "Descubrir Vitrina+",
+    "exploreTitle": "Compra con contexto. Avanza con claridad.",
+    "exploreBody": "Inventario real, pagos verificables, seguimiento de entrega y una experiencia diseñada para no perderte entre pantallas."
+  },
+  "footer": {
+    "tagline": "Cada movimiento, a la vista.",
+    "documentation": "Documentación",
+    "diagrams": "Diagramas",
+    "support": "Soporte",
+    "privacy": "Privacidad"
+  }
+}
