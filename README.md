@@ -8,13 +8,13 @@ Vitrina Sport is a bilingual sports-commerce implementation showcase built with 
 
 | Surface | URL |
 |---|---|
-| Application | `https://vitrina.alejoanaya.dev` |
-| Spanish storefront | `https://vitrina.alejoanaya.dev/es` |
-| English storefront | `https://vitrina.alejoanaya.dev/en` |
+| Custom-domain storefront | `https://vitrina.alejoanaya.dev` |
+| Gen 3 Spanish preview | `https://preview-7qxa--la-vitrina.amplify.app/es` |
+| Gen 3 English preview | `https://preview-7qxa--la-vitrina.amplify.app/en` |
 | Repository | `https://github.com/Alejandro-Agudelo-Anaya/La-Vitrina` |
 | Local app | `http://localhost:3000` |
 
-The existing Amplify Hosting app currently receives static storefront deployments. The Gen 3 PostgreSQL/auth backend is implemented and validated locally. Cloud backend deployment is blocked until the supplied IAM profile receives the required `amplifygen3` permissions; that limitation is documented rather than disguised.
+The custom domain currently serves the verified static storefront from the existing Amplify Hosting app. A separate Amplify Gen 3 app now runs in preview with managed PostgreSQL, Better Auth configuration, four applied migrations, and seeded inventory. Production/domain migration requires an explicit cutover decision because the custom domain is still owned by the legacy app.
 
 ## Current Status
 
@@ -174,7 +174,13 @@ Production deployment requires explicit confirmation:
 aws amplifygen3 deploy --env production --profile amplify-student
 ```
 
-The supplied `amplify-student` profile can now run `amplifygen3:ListApps`, but it still fails `amplifygen3:GetApp`. The CLI therefore cannot create the `la-vitrina` app or start its preview deployment. The IAM policy documented by AWS for Amplify Gen 3 must include `amplifygen3:*` (including GetApp/Create/Deploy), `amplify:*`, `amplifygen3:Connect`, `signin:CreateOAuth2Token`, and the supporting IAM, ECR, logging, S3, STS, Route 53, WAF, and CloudWatch permissions from the `AmplifyGen3ServiceAccess` policy. Re-run the deployment after that policy is attached; no application code change is required.
+The `amplify-student` profile has the permissions required by the verified preview workflow. The first successful Gen 3 deployment applied all four migrations; the second deployment applied zero and skipped four. Cloud inventory is seeded with `seed.sql` through the official `backend seed` command.
+
+```bash
+aws amplifygen3 backend seed --app la-vitrina --env preview --file seed.sql --profile amplify-student
+aws amplifygen3 db query --app la-vitrina --env preview \
+  "select count(*) from public.products" --profile amplify-student
+```
 
 ### Existing Legacy Hosting Deploy
 
