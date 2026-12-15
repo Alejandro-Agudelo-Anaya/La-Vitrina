@@ -20,11 +20,22 @@ Vitrina Sport is a bilingual sports-commerce implementation showcase built with 
 
 ## Current Status
 
-- Bilingual, responsive storefront foundation: implemented and tested.
-- Original raster brand mark and WebP product media: implemented.
-- Real database schema with PostgreSQL, Drizzle, RLS, and grants: implemented and tested locally.
-- Idempotent catalog seed with six products and 17 variants: implemented.
-- Guest cart, checkout, Better Auth username registration, memberships, order simulation, payment adapters, explanation, and diagrams: planned and not yet represented as complete production features.
+| Capability | Status |
+|---|---|
+| Bilingual responsive storefront and original raster brand | Deployed and smoke-tested |
+| PostgreSQL inventory, Drizzle, RLS, and idempotent seed | Deployed in preview and production |
+| Guest cart plus authenticated cart merge | Deployed and validated |
+| Two-step username registration and persistent Better Auth session | Deployed and validated |
+| WebCheckout order, stock reservation, return verification, and reconciliation | Deployed and sandbox-approved payment tested |
+| Gateway information/interests/balance/process/query/search/actions/tokenization | Authenticated sandbox lab deployed |
+| Approved, pending, and rejected evidence | Recorded from real sandbox calls |
+| Membership tokenized checkout, plan, entitlement, and invoice history | Deployed; final token OTP requires a reachable mailbox |
+| Delivery state machine, x1/x2 time, jumps, events, and idempotent wallet credit | Deployed |
+| Searchable assessment/explanation hub and downloadable diagrams | Deployed |
+| Lambda delivery-tick function | Created; EventBridge rule awaits `events:PutRule` / `events:PutTargets` |
+| GitHub CI and Playwright production smoke | Added and passing |
+
+The normal storefront uses `vitrina.alejoanaya.dev`; the complete implementation guide and provider evidence are linked from `/es/explanation`, `/es/payment-lab`, and `/es/diagram`.
 
 ## Architecture
 
@@ -136,7 +147,24 @@ npm run test:coverage
 npm run test:e2e
 ```
 
-Current unit/component tests cover money handling, product validation, localized catalog filtering, premium/standard card behavior, and migration RLS/grant coverage. Coverage and E2E reports must be regenerated from actual executions before adding numeric charts to this README.
+## Measured Quality
+
+Last full local evidence run:
+
+- Vitest: 12 files, 33 assertions passed.
+- Playwright: 3 production smoke tests passed.
+- Build: 39 routes generated; cart, checkout, auth, payments, simulation, and job routes are dynamic server routes.
+- Coverage: 14.94% lines, 14.03% statements, 17.90% functions, 12.48% branches across the whole feature/infrastructure surface, including provider adapters and UI. Domain-heavy modules have higher focused coverage; the low total is retained as an explicit risk, not hidden.
+
+```mermaid
+pie title Vitrina validation surfaces
+  "Unit assertions" : 33
+  "Production E2E smoke" : 3
+  "Sandbox transaction outcomes" : 3
+  "Deployed environments" : 2
+```
+
+Focused evidence is recorded in `docs/evidence/placetopay-sandbox-evidence.md`. Generated reports under `coverage/`, `playwright-report/`, and `test-results/` are ignored and must be regenerated per execution.
 
 ## Placetopay Sandbox
 
