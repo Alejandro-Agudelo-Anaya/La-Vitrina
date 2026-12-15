@@ -1,0 +1,91 @@
+"use client";
+
+import { Basket, CheckCircle } from "@phosphor-icons/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import type { Locale, Product } from "@/features/catalog/domain/product";
+
+interface AddToCartProps {
+  product: Product;
+  locale: Locale;
+}
+
+export function AddToCart({ product, locale }: AddToCartProps) {
+  const router = useRouter();
+  const availableVariants = product.variants.filter((variant) => variant.stock > 0);
+  const [variantSku, setVariantSku] = useState(availableVariants[0]?.id ?? "");
+  const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function addItem() {
+    if (!variantSku) return;
+    setStatus("saving");
+    setError(null);
+
+    const response = await fetch("/api/cart", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ variantSku, quantity: 1 }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      setStatus("idle");
+      setError(String(result.error ?? "Could not update cart"));
+      return;
+    }
+
+    setStatus("saved");
+    router.refresh();
+  }
+
+  return (
+    <div className="mt-8 border-t border-[var(--line)] pt-6">
+      <fieldset>
+        <legend className="text-xs font-bold uppercase tracking-[0.16em]">
+          {locale === "es" ? "Selecciona tu talla" : "Select your size"}
+        </legend>
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {product.variants.map((variant) => (
+            <button
+              key={variant.id}
+              type="button"
+              disabled={variant.stock === 0}
+              onClick={() => {
+                setVariantSku(variant.id);
+                setStatus("idle");
+              }}
+              className={`min-h-12 border px-3 text-sm font-semibold transition ${
+                variantSku === variant.id
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                  : "border-[var(--line)] hover:border-[var(--ink)]"
+              } disabled:cursor-not-allowed disabled:opacity-35 disabled:line-through`}
+            >
+              {variant.size}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <button
+        type="button"
+        onClick={addItem}
+        disabled={!variantSku || status === "saving"}
+        className="mt-6 flex min-h-14 w-full items-center justify-center gap-3 bg-[var(--signal)] px-5 text-sm font-bold uppercase tracking-[0.1em] text-black transition hover:bg-[var(--action)] disabled:cursor-wait disabled:opacity-60"
+      >
+        {status === "saved" ? (
+          <CheckCircle size={21} weight="fill" aria-hidden="true" />
+        ) : (
+          <Basket size={21} aria-hidden="true" />
+        )}
+        {status === "saving"
+          ? locale === "es" ? "Agregando…" : "Adding…"
+          : status === "saved"
+            ? locale === "es" ? "Agregado al carrito" : "Added to cart"
+            : locale === "es" ? "Agregar al carrito" : "Add to cart"}
+      </button>
+      {error ? <p role="alert" className="mt-3 text-sm text-red-600">{error}</p> : null}
+    </div>
+  );
+}
