@@ -18,6 +18,12 @@ const operationSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("gateway_tokenize") }),
   z.object({ operation: z.literal("gateway_token_query"), token: z.string().min(1) }),
   z.object({ operation: z.literal("gateway_token_invalidate"), token: z.string().min(1) }),
+  z.object({ operation: z.literal("checkout_session_partial") }),
+  z.object({ operation: z.literal("checkout_session_preauthorization") }),
+  z.object({ operation: z.literal("checkout_session_recurrence") }),
+  z.object({ operation: z.literal("checkout_session_subscription") }),
+  z.object({ operation: z.literal("checkout_session_dispersion") }),
+  z.object({ operation: z.literal("checkout_session_confirmation") }),
   z.object({ operation: z.literal("checkout_cancel_session"), requestId: z.number().int() }),
   z.object({ operation: z.literal("checkout_transaction_action"), internalReference: z.number().int(), action: z.enum(["reverse", "reauthorization", "checkout", "confirm", "cancel"]), total: z.number().nonnegative().optional() }),
   z.object({ operation: z.literal("checkout_collect"), token: z.string().min(1) }),
@@ -122,6 +128,40 @@ export async function runPlacetopayOperation(rawInput: unknown) {
     case "gateway_token_invalidate":
       result = await checkoutGatewayInvalidate(input.token);
       break;
+    case "checkout_session_partial":
+    case "checkout_session_preauthorization":
+    case "checkout_session_recurrence":
+    case "checkout_session_subscription":
+    case "checkout_session_dispersion":
+    case "checkout_session_confirmation": {
+      const sessionPayment = {
+        ...payment,
+        allowPartial: input.operation === "checkout_session_partial",
+        recurring: input.operation === "checkout_session_recurrence"
+          ? { periodicity: "M", interval: 1, maxPeriods: 3, notificationUrl: "https://vitrina.alejoanaya.dev/api/webhooks/placetopay" }
+          : undefined,
+        dispersion: input.operation === "checkout_session_dispersion"
+          ? [
+              { agreementType: "MERCHANT", amount: { currency: "USD", total: 70 } },
+              { agreementType: "MERCHANT", amount: { currency: "USD", total: 30 } },
+            ]
+          : undefined,
+      };
+      result = await checkoutPost("/api/session", {
+        locale: "es_CO",
+        payment: input.operation === "checkout_session_subscription" ? undefined : sessionPayment,
+        subscription: input.operation === "checkout_session_subscription"
+          ? { reference: `SUB-LAB-${Date.now()}`, description: "Vitrina sandbox subscription" }
+          : undefined,
+        type: input.operation === "checkout_session_preauthorization" ? "checkin" : undefined,
+        metadata: input.operation === "checkout_session_confirmation" ? { requiresConfirmation: true } : undefined,
+        expiration: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+        ipAddress: common.ipAddress,
+        userAgent: common.userAgent,
+        returnUrl: "https://vitrina.alejoanaya.dev/es/payment-lab",
+      });
+      break;
+    }
     case "checkout_cancel_session":
       result = await checkoutPost(`/api/session/${input.requestId}/cancel`, {});
       break;
