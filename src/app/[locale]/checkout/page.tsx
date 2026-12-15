@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getGuestCart, GUEST_COOKIE_NAME } from "@/features/cart/services/cart-service";
+import { getCurrentMember } from "@/features/auth/services/session-service";
+import { getGuestCart, getMemberCart, GUEST_COOKIE_NAME } from "@/features/cart/services/cart-service";
 import { CheckoutForm } from "@/features/checkout/components/checkout-form";
 import { isLocale } from "@/i18n/routing";
 
@@ -12,9 +13,10 @@ export const dynamic = "force-dynamic";
 export default async function CheckoutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const member = await getCurrentMember();
   const handle = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
-  if (!handle) redirect(`/${locale}/cart`);
-  const cart = await getGuestCart(handle);
+  if (!member && !handle) redirect(`/${locale}/cart`);
+  const cart = member ? await getMemberCart(member.user.id) : await getGuestCart(handle!);
   if (cart.items.length === 0) redirect(`/${locale}/cart`);
 
   return (

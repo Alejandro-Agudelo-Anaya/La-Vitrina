@@ -8,6 +8,8 @@ import { getAdminDatabase } from "@/infrastructure/database/client";
 import {
   deliveries,
   deliveryEvents,
+  membershipInvoices,
+  memberships,
   orders,
   simulationClocks,
   simulationEvents,
@@ -145,6 +147,36 @@ export async function advanceSimulationDays(ownerId: string, days: number) {
         .update(deliveries)
         .set({ status, elapsedDays, lastTransitionAt: toTime, updatedAt: toTime })
         .where(eq(deliveries.id, delivery.id));
+    }
+
+    const [membership] = await transaction
+      .select()
+      .from(memberships)
+      .where(and(eq(memberships.ownerId, ownerId), eq(memberships.status, "active")))
+      .limit(1);
+    if (membership?.renewsAt) {
+      let nextRenewal = new Date(membership.renewsAt);
+      while (nextRenewal.getTime() <= toTime.getTime()) {
+        const periodEnd = new Date(nextRenewal);
+        periodEnd.setMonth(periodEnd.getMonth() + 1);
+        await transaction.insert(membershipInvoices).values({
+          membershipId: membership.id,
+          ownerId,
+          periodStart: nextRenewal,
+          periodEnd,
+          amountMinor: 49_900,
+          currency: "COP",
+          status: "paid",
+          simulated: true,
+        });
+        nextRenewal = periodEnd;
+      }
+      if (nextRenewal.getTime() !== membership.renewsAt.getTime()) {
+        await transaction
+          .update(memberships)
+          .set({ renewsAt: nextRenewal, updatedAt: new Date() })
+          .where(eq(memberships.id, membership.id));
+      }
     }
 
     await transaction.insert(simulationEvents).values({

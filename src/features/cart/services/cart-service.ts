@@ -1,6 +1,6 @@
 import { randomBytes, createHash } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { Cart, CartItem } from "@/features/cart/domain/cart";
 import { cartSchema } from "@/features/cart/domain/cart";
@@ -162,6 +162,83 @@ export async function addGuestCartItem(
   });
 
   return getGuestCart(handle);
+}
+
+export async function getMemberCart(ownerId: string): Promise<Cart> {
+  return getGuestCart(`owner:${ownerId}`);
+}
+
+export async function addMemberCartItem(ownerId: string, variantSku: string, quantity: number) {
+  const handle = `owner:${ownerId}`;
+  const { database } = await getAdminDatabase();
+  const handleHash = hashGuestCartHandle(handle);
+  const [existing] = await database
+    .select({ id: carts.id })
+    .from(carts)
+    .where(eq(carts.guestHandleHash, handleHash))
+    .limit(1);
+  if (!existing) {
+    await database.insert(carts).values({ ownerId, guestHandleHash: handleHash, currency: "COP" }).onConflictDoNothing();
+  }
+  return addGuestCartItem(handle, variantSku, quantity);
+}
+
+export async function updateMemberCartItem(ownerId: string, itemId: string, quantity: number) {
+  return updateGuestCartItem(`owner:${ownerId}`, itemId, quantity);
+}
+
+export async function mergeGuestCart(ownerId: string, guestHandle: string) {
+  const { database } = await getAdminDatabase();
+  const ownerHandle = `owner:${ownerId}`;
+  const ownerHash = hashGuestCartHandle(ownerHandle);
+  const guestHash = hashGuestCartHandle(guestHandle);
+
+  await database.transaction(async (transaction) => {
+    const [ownerCart] = await transaction
+      .insert(carts)
+      .values({ ownerId, guestHandleHash: ownerHash, currency: "COP" })
+      .onConflictDoUpdate({ target: carts.guestHandleHash, set: { ownerId } })
+      .returning({ id: carts.id });
+    const [guestCart] = await transaction
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.guestHandleHash, guestHash))
+      .limit(1);
+    if (!ownerCart || !guestCart || ownerCart.id === guestCart.id) return;
+
+    const lines = await transaction.select().from(cartItems).where(eq(cartItems.cartId, guestCart.id));
+    for (const line of lines) {
+      const [inventory] = await transaction
+        .select({ available: productVariants.stockAvailable, reserved: productVariants.stockReserved })
+        .from(productVariants)
+        .where(eq(productVariants.id, line.variantId))
+        .limit(1)
+        .for("update");
+      const [existingLine] = await transaction
+        .select({ quantity: cartItems.quantity })
+        .from(cartItems)
+        .where(and(eq(cartItems.cartId, ownerCart.id), eq(cartItems.variantId, line.variantId)))
+        .limit(1);
+      if (!inventory || (existingLine?.quantity ?? 0) + line.quantity > inventory.available - inventory.reserved) {
+        throw new RangeError("Insufficient stock while merging carts");
+      }
+
+      await transaction.insert(cartItems).values({
+        cartId: ownerCart.id,
+        variantId: line.variantId,
+        quantity: line.quantity,
+        unitPriceMinor: line.unitPriceMinor,
+      }).onConflictDoUpdate({
+        target: [cartItems.cartId, cartItems.variantId],
+        set: {
+          quantity: sql`${cartItems.quantity} + ${line.quantity}`,
+          unitPriceMinor: line.unitPriceMinor,
+          updatedAt: new Date(),
+        },
+      });
+    }
+    await transaction.delete(carts).where(eq(carts.id, guestCart.id));
+  });
 }
 
 export async function updateGuestCartItem(

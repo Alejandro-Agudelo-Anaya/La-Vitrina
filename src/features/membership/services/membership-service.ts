@@ -46,6 +46,15 @@ export async function getMemberMembership(ownerId: string) {
   return membership ?? null;
 }
 
+export async function getMembershipInvoices(ownerId: string) {
+  const { database } = await getAdminDatabase();
+  return database
+    .select()
+    .from(membershipInvoices)
+    .where(eq(membershipInvoices.ownerId, ownerId))
+    .orderBy(membershipInvoices.createdAt);
+}
+
 export async function memberHasPremiumAccess(ownerId: string) {
   return hasMembershipAccess(await getMemberMembership(ownerId));
 }

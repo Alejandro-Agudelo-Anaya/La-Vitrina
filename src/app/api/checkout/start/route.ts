@@ -13,7 +13,11 @@ export async function POST(request: Request) {
     const origin = new URL(request.url).origin;
     const input = startCheckoutSchema.parse({ ...body, origin });
     const member = await getCurrentMember();
-    const result = await startGuestCheckout(handle, input, member?.user.id);
+    const result = await startGuestCheckout(
+      member ? `owner:${member.user.id}` : handle,
+      input,
+      member?.user.id,
+    );
     return NextResponse.json(result);
   } catch (error) {
     return NextResponse.json(
