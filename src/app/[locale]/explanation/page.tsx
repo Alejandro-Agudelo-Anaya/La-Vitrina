@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+
+import { Academy } from "@/features/learning/components/academy";
 import { StudyHub } from "@/features/learning/components/study-hub";
 import { isLocale } from "@/i18n/routing";
 export default async function ExplanationPage({
@@ -12,9 +12,9 @@ export default async function ExplanationPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const es = locale === "es";
+  if (es) return <Academy />;
   return (
     <>
-      <SiteHeader />
       <main>
         <section className="bg-[#101314] px-5 py-10 text-white sm:px-8 lg:px-12 lg:py-14">
           <div className="mx-auto max-w-[1350px]">
@@ -86,7 +86,6 @@ export default async function ExplanationPage({
           </div>
         </section>
       </main>
-      <SiteFooter locale={locale} />
     </>
   );
 }

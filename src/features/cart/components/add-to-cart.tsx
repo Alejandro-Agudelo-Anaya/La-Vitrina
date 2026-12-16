@@ -1,4 +1,5 @@
 "use client";
+import { useInteractive } from "@/components/use-interactive";
 
 import { Basket, CheckCircle } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ export function AddToCart({ product, locale }: AddToCartProps) {
   );
   const [variantSku, setVariantSku] = useState(availableVariants[0]?.id ?? "");
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const interactive = useInteractive();
   const [error, setError] = useState<string | null>(null);
 
   async function addItem() {
@@ -60,7 +62,7 @@ export function AddToCart({ product, locale }: AddToCartProps) {
             <button
               key={variant.id}
               type="button"
-              disabled={variant.stock === 0}
+              disabled={!interactive || variant.stock === 0}
               onClick={() => {
                 setVariantSku(variant.id);
                 setStatus("idle");
@@ -80,8 +82,8 @@ export function AddToCart({ product, locale }: AddToCartProps) {
       <button
         type="button"
         onClick={addItem}
-        disabled={!variantSku || status === "saving"}
-        className="mt-6 flex min-h-14 w-full items-center justify-center gap-3 bg-[var(--signal)] px-5 text-sm font-bold uppercase tracking-[0.1em] text-black transition hover:bg-[var(--action)] disabled:cursor-wait disabled:opacity-60"
+        disabled={!interactive || !variantSku || status === "saving"}
+        className="mt-6 flex min-h-14 w-full items-center justify-center gap-3 bg-[var(--signal)] px-5 text-sm font-bold uppercase tracking-[0.1em] text-black transition hover:bg-[#c3ea30] disabled:cursor-wait disabled:opacity-60"
       >
         {status === "saved" ? (
           <CheckCircle size={21} weight="fill" aria-hidden="true" />

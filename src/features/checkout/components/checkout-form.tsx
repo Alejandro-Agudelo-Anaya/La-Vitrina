@@ -1,4 +1,5 @@
 "use client";
+import { useInteractive } from "@/components/use-interactive";
 
 import { ArrowRight, LockKey } from "@phosphor-icons/react";
 import { useRef, useState, type FormEvent } from "react";
@@ -18,6 +19,7 @@ export function CheckoutForm({
   defaults?: Record<string, string>;
 }) {
   const [submitting, setSubmitting] = useState(false);
+  const interactive = useInteractive();
   const [error, setError] = useState<string | null>(null);
   const es = locale === "es";
   const attempt = useRef("");
@@ -163,7 +165,10 @@ export function CheckoutForm({
             false,
           )}
         </div>
-        <fieldset className="mt-9 grid gap-3" disabled={submitting}>
+        <fieldset
+          className="mt-9 grid gap-3"
+          disabled={!interactive || submitting}
+        >
           <legend className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-[var(--action)]">
             {es ? "Método de pago · Pruebas" : "Payment method · Sandbox"}
           </legend>
@@ -269,7 +274,7 @@ export function CheckoutForm({
         ) : null}
         <button
           type="submit"
-          disabled={submitting}
+          disabled={!interactive || submitting}
           className="mt-6 flex min-h-14 w-full items-center justify-center gap-3 bg-[var(--signal)] px-5 text-sm font-bold uppercase tracking-[0.1em] text-black disabled:opacity-50"
         >
           <LockKey weight="fill" />

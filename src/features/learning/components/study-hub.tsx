@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { guide, payloads, searchGuide, normalize } from "../data/guide";
 import type { AppLocale } from "@/i18n/routing";
 
-function Example({
+export function Example({
   label,
   json,
   es,
