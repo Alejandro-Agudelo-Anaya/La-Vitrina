@@ -4,7 +4,10 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { getCurrentMember } from "@/features/auth/services/session-service";
-import { GUEST_COOKIE_NAME } from "@/features/cart/services/cart-service";
+import {
+  guestCookieValue,
+  GUEST_COOKIE_NAME,
+} from "@/features/cart/services/cart-service";
 import {
   startCheckoutSchema,
   startGuestCheckout,
@@ -12,7 +15,9 @@ import {
 
 export async function POST(request: Request) {
   try {
-    const handle = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
+    const handle = guestCookieValue(
+      (await cookies()).get(GUEST_COOKIE_NAME)?.value,
+    );
     const body = await request.json();
     const origin = new URL(request.url).origin;
     const ip =

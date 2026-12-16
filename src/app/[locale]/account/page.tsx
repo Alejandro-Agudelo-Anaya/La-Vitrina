@@ -1,3 +1,4 @@
+import { MembershipSync } from "@/features/membership/components/join-membership-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -22,6 +23,7 @@ export default async function AccountPage({
   return (
     <>
       <SiteHeader />
+      {member && <MembershipSync />}
       <main className="mx-auto min-h-[70vh] max-w-[1200px] px-5 py-14 sm:px-8 lg:px-12">
         {member ? (
           <div className="grid gap-10 lg:grid-cols-[280px_1fr]">

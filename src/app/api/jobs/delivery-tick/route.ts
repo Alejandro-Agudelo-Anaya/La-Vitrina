@@ -1,3 +1,4 @@
+import { processMembershipTick } from "@/features/membership/services/membership-service";
 import { and, asc, eq, lt, ne } from "drizzle-orm";
 import { reconcileGuestOrder } from "@/features/checkout/services/payment-reconciliation-service";
 import { payments } from "@/infrastructure/database/schema";
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { database } = await getAdminDatabase();
+  const billing = await processMembershipTick(new URL(request.url).origin);
   const outstanding = await database
     .select()
     .from(payments)
@@ -49,6 +51,7 @@ export async function POST(request: Request) {
     results.push(await syncSimulationClock(clock.ownerId));
   }
   return NextResponse.json({
+    billing,
     clocks: clocks.length,
     advanced: results.filter((clock) => clock.simulatedAt.getTime() > 0).length,
   });

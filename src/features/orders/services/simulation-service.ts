@@ -8,8 +8,6 @@ import { getAdminDatabase } from "@/infrastructure/database/client";
 import {
   deliveries,
   deliveryEvents,
-  membershipInvoices,
-  memberships,
   orders,
   simulationClocks,
   simulationEvents,
@@ -32,12 +30,18 @@ const labels: Record<DeliveryStatus, { es: string; en: string }> = {
 async function ensureClock(ownerId: string) {
   const { database } = await getAdminDatabase();
   const seed = [...ownerId].reduce(
-    (hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16_777_619) >>> 0,
+    (hash, character) =>
+      Math.imul(hash ^ character.charCodeAt(0), 16_777_619) >>> 0,
     2_166_136_261,
   );
   await database
     .insert(simulationClocks)
-    .values({ ownerId, randomSeed: seed, simulatedAt: new Date(), lastRealTickAt: new Date() })
+    .values({
+      ownerId,
+      randomSeed: seed,
+      simulatedAt: new Date(),
+      lastRealTickAt: new Date(),
+    })
     .onConflictDoNothing();
   return database
     .select()
@@ -69,7 +73,11 @@ export async function setSimulationSpeed(ownerId: string, speed: 1 | 2) {
   await ensureClock(ownerId);
   await database
     .update(simulationClocks)
-    .set({ speedMultiplier: speed, lastRealTickAt: new Date(), updatedAt: new Date() })
+    .set({
+      speedMultiplier: speed,
+      lastRealTickAt: new Date(),
+      updatedAt: new Date(),
+    })
     .where(eq(simulationClocks.ownerId, ownerId));
   return getSimulationClock(ownerId);
 }
@@ -82,7 +90,8 @@ export async function advanceSimulationDays(ownerId: string, days: number) {
   const clock = await ensureClock(ownerId);
   const fromTime = clock.simulatedAt;
   const toTime = new Date(fromTime.getTime() + days * dayMs);
-  const transitions: Array<{ deliveryId: string; from: string; to: string }> = [];
+  const transitions: Array<{ deliveryId: string; from: string; to: string }> =
+    [];
 
   await database.transaction(async (transaction) => {
     const activeDeliveries = await transaction
@@ -99,13 +108,26 @@ export async function advanceSimulationDays(ownerId: string, days: number) {
     for (const delivery of activeDeliveries) {
       let status = delivery.status as DeliveryStatus;
       let elapsedDays = delivery.elapsedDays;
-      for (let step = 0; step < days && status !== "delivered" && status !== "failed"; step += 1) {
-        const result = advanceDelivery(status, clock.randomSeed + Number(delivery.id.replace(/\D/g, "").slice(0, 8) || 1), elapsedDays);
+      for (
+        let step = 0;
+        step < days && status !== "delivered" && status !== "failed";
+        step += 1
+      ) {
+        const result = advanceDelivery(
+          status,
+          clock.randomSeed +
+            Number(delivery.id.replace(/\D/g, "").slice(0, 8) || 1),
+          elapsedDays,
+        );
         if (!result.changed) break;
         const previous = status;
         status = result.status;
         elapsedDays += 1;
-        transitions.push({ deliveryId: delivery.id, from: previous, to: status });
+        transitions.push({
+          deliveryId: delivery.id,
+          from: previous,
+          to: status,
+        });
 
         await transaction.insert(deliveryEvents).values({
           deliveryId: delivery.id,
@@ -113,8 +135,18 @@ export async function advanceSimulationDays(ownerId: string, days: number) {
           status,
           titleEs: labels[status].es,
           titleEn: labels[status].en,
-          detailEs: result.cause === "delay" ? "La ruta tomó más tiempo de lo previsto." : result.cause === "failure" ? "Se acreditó el valor de la compra en saldo a favor." : null,
-          detailEn: result.cause === "delay" ? "The route took longer than expected." : result.cause === "failure" ? "The purchase value was credited to the wallet." : null,
+          detailEs:
+            result.cause === "delay"
+              ? "La ruta tomó más tiempo de lo previsto."
+              : result.cause === "failure"
+                ? "Se acreditó el valor de la compra en saldo a favor."
+                : null,
+          detailEn:
+            result.cause === "delay"
+              ? "The route took longer than expected."
+              : result.cause === "failure"
+                ? "The purchase value was credited to the wallet."
+                : null,
           simulated: true,
           sequenceNo: elapsedDays,
           occurredAt: new Date(fromTime.getTime() + (step + 1) * dayMs),
@@ -122,63 +154,51 @@ export async function advanceSimulationDays(ownerId: string, days: number) {
 
         if (status === "failed") {
           const [order] = await transaction
-            .select({ id: orders.id, totalMinor: orders.totalMinor, currency: orders.currency })
+            .select({
+              id: orders.id,
+              totalMinor: orders.totalMinor,
+              currency: orders.currency,
+            })
             .from(orders)
             .where(eq(orders.id, delivery.orderId))
             .limit(1);
           if (order) {
-            const [{ balance }] = await transaction.select({ balance: sql<number>`coalesce(sum(${walletEntries.amountMinor}), 0)::bigint` }).from(walletEntries).where(eq(walletEntries.ownerId, ownerId));
-            await transaction.insert(walletEntries).values({
-              ownerId,
-              orderId: order.id,
-              entryType: "simulation_refund",
-              amountMinor: order.totalMinor,
-              currency: order.currency,
-              balanceAfterMinor: Number(balance) + order.totalMinor,
-              uniqueKey: `delivery-refund:${delivery.id}`,
-              descriptionEs: `Reembolso simulado por entrega fallida ${order.id.slice(0, 8)}`,
-              descriptionEn: `Simulated refund for failed delivery ${order.id.slice(0, 8)}`,
-            }).onConflictDoNothing();
+            const [{ balance }] = await transaction
+              .select({
+                balance: sql<number>`coalesce(sum(${walletEntries.amountMinor}), 0)::bigint`,
+              })
+              .from(walletEntries)
+              .where(eq(walletEntries.ownerId, ownerId));
+            await transaction
+              .insert(walletEntries)
+              .values({
+                ownerId,
+                orderId: order.id,
+                entryType: "simulation_refund",
+                amountMinor: order.totalMinor,
+                currency: order.currency,
+                balanceAfterMinor: Number(balance) + order.totalMinor,
+                uniqueKey: `delivery-refund:${delivery.id}`,
+                descriptionEs: `Reembolso simulado por entrega fallida ${order.id.slice(0, 8)}`,
+                descriptionEn: `Simulated refund for failed delivery ${order.id.slice(0, 8)}`,
+              })
+              .onConflictDoNothing();
           }
         }
       }
 
       await transaction
         .update(deliveries)
-        .set({ status, elapsedDays, lastTransitionAt: toTime, updatedAt: toTime })
+        .set({
+          status,
+          elapsedDays,
+          lastTransitionAt: toTime,
+          updatedAt: toTime,
+        })
         .where(eq(deliveries.id, delivery.id));
     }
 
-    const [membership] = await transaction
-      .select()
-      .from(memberships)
-      .where(and(eq(memberships.ownerId, ownerId), eq(memberships.status, "active")))
-      .limit(1);
-    if (membership?.renewsAt) {
-      let nextRenewal = new Date(membership.renewsAt);
-      while (nextRenewal.getTime() <= toTime.getTime()) {
-        const periodEnd = new Date(nextRenewal);
-        periodEnd.setMonth(periodEnd.getMonth() + 1);
-        await transaction.insert(membershipInvoices).values({
-          membershipId: membership.id,
-          ownerId,
-          periodStart: nextRenewal,
-          periodEnd,
-          amountMinor: 49_900,
-          currency: "COP",
-          status: "paid",
-          simulated: true,
-        });
-        nextRenewal = periodEnd;
-      }
-      if (nextRenewal.getTime() !== membership.renewsAt.getTime()) {
-        await transaction
-          .update(memberships)
-          .set({ renewsAt: nextRenewal, updatedAt: new Date() })
-          .where(eq(memberships.id, membership.id));
-      }
-    }
-
+    // Delivery simulation never advances paid access or triggers payments.
     await transaction.insert(simulationEvents).values({
       ownerId,
       entityType: "clock",
@@ -189,7 +209,11 @@ export async function advanceSimulationDays(ownerId: string, days: number) {
     });
     await transaction
       .update(simulationClocks)
-      .set({ simulatedAt: toTime, lastRealTickAt: new Date(), updatedAt: new Date() })
+      .set({
+        simulatedAt: toTime,
+        lastRealTickAt: new Date(),
+        updatedAt: new Date(),
+      })
       .where(eq(simulationClocks.ownerId, ownerId));
   });
 

@@ -4,6 +4,16 @@
 
 Vitrina Sport is a bilingual sports-commerce implementation showcase built with Next.js App Router, TypeScript, Tailwind CSS, Zod, Drizzle ORM, and AWS Amplify Gen 3 managed PostgreSQL/Better Auth. It is designed to demonstrate catalog and inventory, guest/member commerce, Placetopay integrations, order tracking, accelerated delivery simulation, and an interactive explanation hub.
 
+[Respuestas de Alejandro Agudelo Anaya y diagramas de ambos flujos (PDF)](https://vitrina.alejoanaya.dev/answer.pdf) · [Archivo del repositorio](public/answer.pdf)
+
+## Vitrina+ sandbox
+
+Open [the membership page](https://vitrina.alejoanaya.dev/es/membership) after registration. Hosted checkout supports a one-month purchase with optional tokenization. The Gateway preset requires explicit consent, checks instrument requirements and submits the first payment with a token. Only approval activates the plan. Membership includes the Altura jersey collection and member prices.
+
+The server stores the encrypted token and authorized terms in a private table. The demo derives a per-account key from the sandbox secret. Changing that secret requires reauthorization or re-encryption. Turning autopay off deletes the local token and preserves the paid period. A price change pauses renewal. The delivery simulator never advances billing.
+
+The protected delivery tick checks due plans and pending payments. Signed-in storefront visits also check that account. An unattended schedule has not been verified with the available AWS permissions. The test-renewal button explicitly purchases one additional sandbox month. Each cycle locks the membership and uses a unique payment key before contacting the provider.
+
 ## Checkout integral
 
 The public site uses sandbox payment services. Open [the Spanish study guide](https://vitrina.alejoanaya.dev/explination), [the interactive sequence diagram](https://vitrina.alejoanaya.dev/flow-diagram) and [the authenticated payment lab](https://vitrina.alejoanaya.dev/es/payment-lab). See the [latest test matrix and provider constraints](docs/evidence/checkout-integral.md).
@@ -22,7 +32,7 @@ The cart supports hosted WebCheckout, hosted partial payments and direct Gateway
 | Repository | `https://github.com/Alejandro-Agudelo-Anaya/La-Vitrina` |
 | Local app | `http://localhost:3000` |
 
-`vitrina.alejoanaya.dev` now serves the Amplify Gen 3 production environment. Production and preview each have their own managed PostgreSQL backend, Better Auth configuration, four applied migrations, and seeded inventory. The domain was moved from the legacy Amplify Hosting app after the Gen 3 production health check succeeded.
+`vitrina.alejoanaya.dev` now serves the Amplify Gen 3 production environment. Production and preview each have their own managed PostgreSQL backend, Better Auth configuration, five applied migrations, and seeded inventory. The domain was moved from the legacy Amplify Hosting app after the Gen 3 production health check succeeded.
 
 ## Current Status
 
@@ -35,7 +45,7 @@ The cart supports hosted WebCheckout, hosted partial payments and direct Gateway
 | WebCheckout order, stock reservation, return verification, and reconciliation | Deployed and sandbox-approved payment tested |
 | Gateway information/interests/balance/process/query/search/actions/tokenization | Authenticated sandbox lab deployed |
 | Approved, pending, and rejected evidence | Recorded from real sandbox calls |
-| Membership tokenized checkout, plan, entitlement, and invoice history | Deployed; final token OTP requires a reachable mailbox |
+| Membership tokenized checkout, plan, entitlement, and invoice history | Gateway signup, renewal and cancellation tested. Hosted OTP requires a reachable mailbox |
 | Delivery state machine, x1/x2 time, jumps, events, and idempotent wallet credit | Deployed |
 | Searchable assessment/explanation hub and downloadable diagrams | Deployed |
 | Lambda delivery-tick function | Created; EventBridge rule awaits `events:PutRule` / `events:PutTargets` |
@@ -155,7 +165,7 @@ npm run test:e2e
 
 ## Measured Quality
 
-Last full local evidence run:
+Historical baseline before the integrated checkout and membership changes
 
 - Vitest: 12 files, 33 assertions passed.
 - Playwright: 3 production smoke tests passed.

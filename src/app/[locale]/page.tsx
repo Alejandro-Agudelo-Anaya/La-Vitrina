@@ -1,3 +1,6 @@
+import { getCurrentMember } from "@/features/auth/services/session-service";
+import { memberHasPremiumAccess } from "@/features/membership/services/membership-service";
+import { MembershipSync } from "@/features/membership/components/join-membership-button";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,6 +28,8 @@ interface HomePageProps {
 export default async function HomePage({ params }: HomePageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const member = await getCurrentMember();
+  const active = member ? await memberHasPremiumAccess(member.user.id) : false;
 
   const [featured, products] = await Promise.all([
     catalogService.getFeaturedProduct(),
@@ -41,8 +46,17 @@ export default async function HomePage({ params }: HomePageProps) {
   return (
     <>
       <SiteHeader />
+      {member && <MembershipSync />}
       <main>
-        <HeroProduct product={featured} locale={locale} copy={messages.home} />
+        <HeroProduct
+          product={
+            active && featured.memberPriceMinor
+              ? { ...featured, priceMinor: featured.memberPriceMinor }
+              : featured
+          }
+          locale={locale}
+          copy={messages.home}
+        />
 
         <section
           id="new-arrivals"
@@ -75,6 +89,7 @@ export default async function HomePage({ params }: HomePageProps) {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((product) => (
                 <ProductCard
+                  active={active}
                   key={product.id}
                   product={product}
                   locale={locale}

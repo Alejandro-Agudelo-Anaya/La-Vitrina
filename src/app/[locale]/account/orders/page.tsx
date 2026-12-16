@@ -1,3 +1,4 @@
+import { MembershipSync } from "@/features/membership/components/join-membership-button";
 import { Package, Wallet } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -35,6 +36,7 @@ export default async function OrdersPage({
   return (
     <>
       <SiteHeader />
+      <MembershipSync />
       <main className="mx-auto max-w-[1400px] px-5 py-12 sm:px-8 lg:px-12">
         <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
           <section>
@@ -83,60 +85,72 @@ export default async function OrdersPage({
                         order.status}
                     </span>
                   </div>
-                  <div className="mt-5 grid gap-5 sm:grid-cols-[1fr_240px]">
-                    <ol className="grid gap-3">
-                      {order.events
-                        .slice()
-                        .reverse()
-                        .map((event) => (
-                          <li
-                            key={event.id}
-                            className="grid grid-cols-[8px_1fr] gap-3 text-sm"
-                          >
-                            <span className="mt-1.5 size-2 bg-[var(--action)]" />
-                            <div>
-                              <p className="font-semibold">
-                                {locale === "es"
-                                  ? event.titleEs
-                                  : event.titleEn}
-                              </p>
-                              <p className="mt-1 text-xs text-[var(--muted)]">
-                                {new Intl.DateTimeFormat(moneyLocale, {
-                                  dateStyle: "medium",
-                                  timeStyle: "short",
-                                }).format(event.occurredAt)}
-                              </p>
-                            </div>
+                  {order.reference.startsWith("MEM-") ? (
+                    <Link
+                      className="inline-block mt-4 font-bold underline"
+                      href={"/" + locale + "/account/membership"}
+                    >
+                      Vitrina+ ·{" "}
+                      {locale === "es"
+                        ? "Ver plan y facturas"
+                        : "Plan and invoices"}
+                    </Link>
+                  ) : (
+                    <div className="mt-5 grid gap-5 sm:grid-cols-[1fr_240px]">
+                      <ol className="grid gap-3">
+                        {order.events
+                          .slice()
+                          .reverse()
+                          .map((event) => (
+                            <li
+                              key={event.id}
+                              className="grid grid-cols-[8px_1fr] gap-3 text-sm"
+                            >
+                              <span className="mt-1.5 size-2 bg-[var(--action)]" />
+                              <div>
+                                <p className="font-semibold">
+                                  {locale === "es"
+                                    ? event.titleEs
+                                    : event.titleEn}
+                                </p>
+                                <p className="mt-1 text-xs text-[var(--muted)]">
+                                  {new Intl.DateTimeFormat(moneyLocale, {
+                                    dateStyle: "medium",
+                                    timeStyle: "short",
+                                  }).format(event.occurredAt)}
+                                </p>
+                              </div>
+                            </li>
+                          ))}
+                        {order.events.length === 0 &&
+                        order.paymentStatus === "pending" ? (
+                          <li className="text-sm text-[var(--muted)]">
+                            <Link
+                              prefetch={false}
+                              className="underline"
+                              href={`/${locale}/checkout/result?order=${order.id}`}
+                            >
+                              {locale === "es"
+                                ? "Consultar pago pendiente"
+                                : "Check pending payment"}
+                            </Link>
                           </li>
-                        ))}
-                      {order.events.length === 0 &&
-                      order.paymentStatus === "pending" ? (
-                        <li className="text-sm text-[var(--muted)]">
-                          <Link
-                            prefetch={false}
-                            className="underline"
-                            href={`/${locale}/${order.reference.startsWith("MEM-") ? "account/membership" : "checkout"}/result?order=${order.id}`}
-                          >
-                            {locale === "es"
-                              ? "Consultar pago pendiente"
-                              : "Check pending payment"}
-                          </Link>
-                        </li>
-                      ) : null}
-                    </ol>
-                    <div className="border-l border-[var(--line)] pl-5">
-                      <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
-                        ETA
-                      </p>
-                      <p className="mt-2 font-display text-lg font-semibold">
-                        {order.etaAt
-                          ? new Intl.DateTimeFormat(moneyLocale, {
-                              dateStyle: "medium",
-                            }).format(order.etaAt)
-                          : "—"}
-                      </p>
+                        ) : null}
+                      </ol>
+                      <div className="border-l border-[var(--line)] pl-5">
+                        <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
+                          ETA
+                        </p>
+                        <p className="mt-2 font-display text-lg font-semibold">
+                          {order.etaAt
+                            ? new Intl.DateTimeFormat(moneyLocale, {
+                                dateStyle: "medium",
+                              }).format(order.etaAt)
+                            : "—"}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </article>
               ))}
             </div>

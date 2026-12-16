@@ -7,6 +7,7 @@ import { getCurrentMember } from "@/features/auth/services/session-service";
 import {
   getGuestCart,
   getMemberCart,
+  guestCookieValue,
   GUEST_COOKIE_NAME,
 } from "@/features/cart/services/cart-service";
 import { CheckoutForm } from "@/features/checkout/components/checkout-form";
@@ -24,7 +25,9 @@ export default async function CheckoutPage({
   const member = await getCurrentMember();
   const address =
     member?.addresses.find((a) => a.isDefault) ?? member?.addresses[0];
-  const handle = (await cookies()).get(GUEST_COOKIE_NAME)?.value;
+  const handle = guestCookieValue(
+    (await cookies()).get(GUEST_COOKIE_NAME)?.value,
+  );
   if (!member && !handle) redirect(`/${locale}/cart`);
   const cart = member
     ? await getMemberCart(member.user.id)

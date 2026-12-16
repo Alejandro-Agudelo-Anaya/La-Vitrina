@@ -74,9 +74,14 @@ export async function POST(request: Request) {
     .from(webhookEvents)
     .where(eq(webhookEvents.eventKey, eventKey));
   if (!event?.processed) {
-    if (payment.flow === "membership_subscription" && payment.ownerId)
-      await reconcileMembershipOrder(payment.ownerId, payment.orderId);
-    else {
+    if (payment.flow === "membership_subscription" && payment.ownerId) {
+      const result = await reconcileMembershipOrder(
+        payment.ownerId,
+        payment.orderId,
+      );
+      if (result.status === "pending")
+        return NextResponse.json({ accepted: true }, { status: 202 });
+    } else {
       const result = await reconcileGuestOrder(payment.orderId);
       if (result.paymentStatus === "pending")
         return NextResponse.json({ accepted: true }, { status: 202 });

@@ -178,12 +178,12 @@ export const studyModules: StudyModule[] = [
       es: [
         "Suscripción/tokenización guarda un medio con consentimiento. El token permite cobros futuros sin recibir nuevamente la tarjeta.",
         "Recurrencia define periodicidad, intervalo y fechas para que Placetopay ejecute cobros automáticos.",
-        "Vitrina+ usa pago alojado con subscribe: true, obtiene token al aprobar y crea entitlement/invoice solo en servidor. El simulador puede adelantar historial local, nunca el reloj real de Placetopay.",
+        "En Vitrina+ la tienda controla el calendario. Con Gateway se consulta information y se tokeniza la Visa ficticia. Con Web Checkout, subscribe se incluye solo si el cliente autoriza el autopago. Si el pago se aprueba sin token se otorga únicamente el mes pagado.",
       ],
       en: [
         "Subscription/tokenization stores an instrument with consent. The token enables future charges without re-collecting card data.",
         "Recurrence defines periodicity, interval, and dates for automatic Placetopay charges.",
-        "Vitrina+ uses hosted payment with subscribe: true, extracts the token after approval, and creates entitlement/invoice server-side. Time simulation only advances local history, never Placetopay's clock.",
+        "Vitrina+ owns the renewal schedule. Gateway tokenizes a test Visa. Hosted Checkout requests a token with consent. A verified approval grants a month, even when there is no reusable token. Simulated delivery time cannot extend access.",
       ],
     },
     tags: ["subscription", "recurrence", "token", "membership", "Vitrina+"],

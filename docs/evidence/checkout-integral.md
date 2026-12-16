@@ -16,7 +16,10 @@ Dominio público con servicios Placetopay de prueba. Todas las pruebas usan inst
 | Vista previa autenticada | Registro, login, perfil, salto de un día, tokenización, consulta, invalidación | Operaciones correctas. La ruta /rest/invalidate respondió 404 y la alternativa /api/instrument/invalidate respondió OK |
 | Checkout directo | Sesiones 3985903 parcial, 3985904 recurrente, 3985905 suscripción, 3985906 dispersión | Creación OK y cancelación OK, sin captura ni pagos posteriores |
 | Vista previa autenticada | Sesión parcial, consulta, cancelación | OK → PENDING → OK |
-| Vista previa autenticada | Vitrina+ | Creación de orden y processUrl. No se verificó alta con OTP ni renovación |
+| Vista previa autenticada | Vitrina+ por Web Checkout | Sesiones con y sin subscribe por $49.900 COP. Las dos se verificaron y cancelaron. Queda sin comprobar el código por correo del medio alojado. |
+| Vista previa autenticada | Vitrina+ por Gateway | Alta con token aprobada. La primera renovación sumó una segunda factura. Repetir el mismo período devolvió HTTP 409. Adelantar el simulador 90 días no cambió los cobros. |
+| Vista previa autenticada | Vencimiento controlado en cuenta de QA | Se ajustó solo la fecha de esa cuenta. Dos comprobaciones concurrentes produjeron una sola renovación. Se verificaron tres facturas en total y se eliminó la autorización de prueba. No se ha verificado un programador externo sin visitas. |
+| Vista previa autenticada | Altura Jersey | Cliente sin plan bloqueado. Con el período pagado y el autopago desactivado se compró la talla S por $359.910 COP. Se confirmó la compra y el carrito quedó vacío. |
 
 ## Reproducción
 

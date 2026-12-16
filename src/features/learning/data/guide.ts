@@ -144,6 +144,34 @@ const examples: Record<string, Examples> = {
     },
   },
   "subscription-recurrence": {
+    "Alta · navegador → POST /api/membership/start": {
+      kind: "gateway",
+      consent: true,
+      amount: 49900,
+      currency: "COP",
+      locale: "es",
+    },
+    "Renovación · servidor → POST /gateway/process": {
+      auth,
+      ...env,
+      payer: person,
+      payment: {
+        reference: "MEM-DEMO-02",
+        description: "Vitrina+",
+        amount: { total: 49900, currency: "COP" },
+      },
+      instrument: token,
+      idempotenceKey: "MEM-DEMO-02",
+    },
+    "Respuesta de ejemplo · segundo mes": {
+      status,
+      internalReference: 123456,
+      reference: "MEM-DEMO-02",
+      amount: { total: 49900, currency: "COP" },
+    },
+    "Detener los siguientes cobros · POST /api/membership/start": {
+      kind: "stop",
+    },
     "POST /api/session · subscription": {
       subscription: { reference: "SUB-01", description: "Vitrina+" },
     },
@@ -279,7 +307,11 @@ const extras: Record<string, [string[], string[]]> = {
   "subscription-recurrence": [
     [
       "Caso de suscripción. El usuario autoriza guardar el medio. El comercio decide cuándo hacer un nuevo cobro, por ejemplo al terminar cada viaje. En recurrencia el calendario define el cobro, por ejemplo cada mes durante tres períodos. Cada cobro tiene su propio resultado.",
-      "En Vitrina+ subscribe permite guardar un medio durante el pago. El pago aprobado activa el período y genera factura. Si el proveedor no devuelve token no hay instrumento reutilizable. El OTP de registro requiere un buzón accesible. El simulador no ejecuta renovaciones bancarias.",
+      "Dónde queda el token. El servidor lo cifra con AES-GCM y una clave derivada por cuenta. En membership_billing guarda el texto cifrado, la autorización, el importe y la moneda. Al detener el autopago elimina su copia del token y mantiene la fecha de acceso. La compra de prendas tiene su propio checkout.",
+      "Cuándo se cobra. Al vencer el mes, la tarea del servidor o la siguiente visita con sesión comprueba el consentimiento y la tarifa. Todavía no se ha verificado un programador externo que funcione sin visitas. Si cambia el precio, hace falta otra autorización.",
+      "Qué pasa si hay dos pestañas. La primera bloquea la membresía en la base de datos y registra un intento pendiente. La segunda encuentra ese intento o un período ya renovado. Cada cobro usa una referencia única. Si se pierde la respuesta, se consulta por referencia antes de cambiar el acceso.",
+      "Ensayo en sandbox. En Vitrina+ elige API Gateway y acepta el autopago. Comprueba la primera factura. En «Probar una renovación» confirma otro mes y revisa la nueva fecha. Desactiva el autopago y verifica que puedes añadir Altura al carrito por $359.910. Adelantar entregas no cambia el acceso ni cobra.",
+      "Diferencia para la entrevista. payment.recurring entrega el calendario a Placetopay. Es otra opción del laboratorio. Activar dos calendarios para la misma membresía podría duplicar cargos. El alta alojada puede pedir un código OTP por correo.",
     ],
     [
       "Subscription stores a payment method with consent. Recurrence schedules charges. A paid Vitrina+ period does not guarantee a reusable token or a future renewal.",

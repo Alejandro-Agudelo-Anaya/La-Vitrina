@@ -12,3 +12,4 @@ Source: Unsplash image CDN. Verify the applicable Unsplash license and replace t
 - `reset-kit.webp`: photo `1517836357463-d25dfeac3438`
 
 All files are stored locally and converted to WebP so the public application does not hotlink source imagery at runtime.
+Altura Jersey · original AI-generated catalog photo for Vitrina+.

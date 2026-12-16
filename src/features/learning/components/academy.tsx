@@ -171,6 +171,65 @@ function Simulator() {
     </section>
   );
 }
+function RenewalDemo() {
+  const [choice, choose] = useState(0);
+  const options = [
+    [
+      "Aprobado",
+      "15 de marzo",
+      "2 facturas",
+      "El segundo pago suma un mes. Ana sigue comprando con descuento.",
+    ],
+    [
+      "Pendiente",
+      "15 de febrero",
+      "1 factura",
+      "El servidor consulta el mismo pago. El acceso termina si vence el período anterior antes de la aprobación.",
+    ],
+    [
+      "Rechazado",
+      "15 de febrero",
+      "1 factura",
+      "El cobro falló. El autopago se detiene y Ana puede volver a suscribirse.",
+    ],
+    [
+      "Canceló antes",
+      "15 de febrero",
+      "1 factura",
+      "Ana desactivó el autopago antes del vencimiento. La tienda eliminó su token y no envía otro cobro.",
+    ],
+  ];
+  const [, date, bills, reason] = options[choice];
+  return (
+    <section className="sim">
+      <div className="kicker">Ensayo interactivo · sin cobros</div>
+      <h2>¿Qué ocurre el 15 de febrero?</h2>
+      <p>
+        Ana pagó el 15 de enero. Elige qué ocurre al terminar su primer mes.
+      </p>
+      <div className="choices">
+        {options.map(([title], i) => (
+          <button
+            key={title}
+            aria-pressed={choice === i}
+            onClick={() => choose(i)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        <strong>
+          Acceso hasta el {date} · {bills}
+        </strong>
+        <p>{reason}</p>
+      </div>
+      <Link className="inline-guide" href="/es/membership">
+        Practicar en Vitrina+ <ArrowUpRight />
+      </Link>
+    </section>
+  );
+}
 function Lesson({ index }: { index: number }) {
   const lesson = guide[index],
     id = lesson.id;
@@ -242,6 +301,7 @@ function Lesson({ index }: { index: number }) {
           </div>
         ))}
       </div>
+      {id === "subscription-recurrence" && <RenewalDemo />}
       {flow && (
         <Link className="inline-guide" href="/es/flow-diagram">
           Explorar el diagrama completo <ArrowUpRight />

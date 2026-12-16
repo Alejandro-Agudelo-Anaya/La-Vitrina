@@ -22,6 +22,11 @@ export function createGuestCartHandle(): string {
   return randomBytes(24).toString("base64url");
 }
 
+// Only the server may construct authenticated cart handles.
+export function guestCookieValue(value?: string) {
+  return value && /^[A-Za-z0-9_-]{32}$/.test(value) ? value : undefined;
+}
+
 export function hashGuestCartHandle(handle: string): string {
   return createHash("sha256").update(handle).digest("hex");
 }

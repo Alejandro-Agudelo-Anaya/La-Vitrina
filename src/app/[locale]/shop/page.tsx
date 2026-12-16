@@ -1,3 +1,6 @@
+import { getCurrentMember } from "@/features/auth/services/session-service";
+import { memberHasPremiumAccess } from "@/features/membership/services/membership-service";
+import { MembershipSync } from "@/features/membership/components/join-membership-button";
 import { MagnifyingGlass } from "@phosphor-icons/react/dist/ssr";
 import { notFound } from "next/navigation";
 
@@ -19,7 +22,10 @@ export default async function ShopPage({
   const { locale } = await params;
   const filters = await searchParams;
   if (!isLocale(locale)) notFound();
+  const member = await getCurrentMember();
+  const active = member ? await memberHasPremiumAccess(member.user.id) : false;
 
+  const exclusive = filters.category === "plus";
   const category = [
     "running",
     "training",
@@ -32,15 +38,19 @@ export default async function ShopPage({
         ReturnType<typeof catalogService.listProducts>
       >[number]["category"])
     : undefined;
-  const products = await catalogService.listProducts({
+  const catalog = await catalogService.listProducts({
     category,
     search: filters.search,
     locale,
   });
 
+  const products = exclusive
+    ? catalog.filter((product) => product.premiumOnly)
+    : catalog;
   return (
     <>
       <SiteHeader />
+      {member && <MembershipSync />}
       <main className="px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
         <section className="mx-auto max-w-[1600px]">
           <div className="grid gap-6 border-t border-[var(--line)] pt-5 lg:grid-cols-[1fr_1fr]">
@@ -73,8 +83,12 @@ export default async function ShopPage({
                   }
                   className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-[var(--muted)]"
                 />
-                {category ? (
-                  <input type="hidden" name="category" value={category} />
+                {category || exclusive ? (
+                  <input
+                    type="hidden"
+                    name="category"
+                    value={exclusive ? "plus" : category}
+                  />
                 ) : null}
                 <button
                   type="submit"
@@ -93,6 +107,7 @@ export default async function ShopPage({
           >
             {[
               undefined,
+              "plus",
               "running",
               "training",
               "cycling",
@@ -107,9 +122,11 @@ export default async function ShopPage({
                     ? `/${locale}/shop?category=${value}`
                     : `/${locale}/shop`
                 }
-                className={`shrink-0 border px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] ${category === value ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]" : "border-[var(--line)]"}`}
+                className={`shrink-0 border px-4 py-2 text-xs font-bold uppercase tracking-[0.1em] ${(exclusive ? "plus" : category) === value ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]" : "border-[var(--line)]"}`}
               >
-                {value ?? (locale === "es" ? "Todo" : "All")}
+                {value === "plus"
+                  ? "Vitrina+"
+                  : (value ?? (locale === "es" ? "Todo" : "All"))}
               </a>
             ))}
           </nav>
@@ -118,6 +135,7 @@ export default async function ShopPage({
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {products.map((product) => (
                 <ProductCard
+                  active={active}
                   key={product.id}
                   product={product}
                   locale={locale}

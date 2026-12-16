@@ -1,4 +1,8 @@
-import { ArrowUpRight, LockKey } from "@phosphor-icons/react/dist/ssr";
+import {
+  ArrowUpRight,
+  LockKey,
+  LockKeyOpen,
+} from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -7,10 +11,15 @@ import type { Locale, Product } from "@/features/catalog/domain/product";
 
 interface ProductCardProps {
   product: Product;
+  active?: boolean;
   locale: Locale;
 }
 
-export function ProductCard({ product, locale }: ProductCardProps) {
+export function ProductCard({
+  product,
+  locale,
+  active = false,
+}: ProductCardProps) {
   const name = product.name[locale];
   const availableStock = product.variants.reduce(
     (total, variant) => total + variant.stock,
@@ -19,13 +28,15 @@ export function ProductCard({ product, locale }: ProductCardProps) {
   const isPremium = product.premiumOnly;
   const href = `/${locale}/shop/${product.slug}`;
   const localeForMoney = locale === "es" ? "es-CO" : "en-US";
-  const actionLabel = isPremium
-    ? locale === "es"
-      ? `Desbloquear ${name}`
-      : `Unlock ${name}`
-    : locale === "es"
-      ? `Ver ${name}`
-      : `View ${name}`;
+  const Badge = active ? LockKeyOpen : LockKey;
+  const actionLabel =
+    isPremium && !active
+      ? locale === "es"
+        ? `Desbloquear ${name}`
+        : `Unlock ${name}`
+      : locale === "es"
+        ? `Ver ${name}`
+        : `View ${name}`;
 
   return (
     <article className="group relative grid h-full grid-rows-[auto_1fr] bg-[var(--surface)] text-[var(--ink)]">
@@ -39,7 +50,7 @@ export function ProductCard({ product, locale }: ProductCardProps) {
         />
         {isPremium ? (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 bg-[var(--signal)] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#111315]">
-            <LockKey size={13} weight="fill" aria-hidden="true" />
+            <Badge size={13} weight="fill" aria-hidden="true" />
             Vitrina+
           </span>
         ) : null}
@@ -68,13 +79,16 @@ export function ProductCard({ product, locale }: ProductCardProps) {
           <p className="grid font-mono text-sm font-semibold">
             <span>
               {formatMoney(
-                product.priceMinor,
+                active || isPremium
+                  ? (product.memberPriceMinor ?? product.priceMinor)
+                  : product.priceMinor,
                 product.currency,
                 localeForMoney,
               )}
             </span>
             <span className="text-[10px] font-medium text-[var(--muted)]">
               {product.currency}
+              {active || isPremium ? " · Vitrina+" : ""}
             </span>
           </p>
           <Link

@@ -139,3 +139,19 @@ where not exists (
   where media.product_id = products.id
     and media.source_path = source.source_path
 );
+insert into public.products (category_id, slug, name_es, name_en, description_es, description_en,
+ price_minor, member_price_minor, currency, premium_only, published, featured_order)
+select id, 'altura-jersey', 'Altura Jersey', 'Altura Jersey',
+ 'Camiseta de ciclismo con paneles de malla, puños de alta visibilidad y estampado topográfico.',
+ 'Cycling jersey with mesh panels, high-visibility cuffs and a contour print.',
+ 399900, 359910, 'COP', true, true, 6 from public.categories where slug = 'cycling'
+on conflict (slug) do nothing;
+
+insert into public.product_variants (product_id, sku, size_label, color_label, stock_available)
+select products.id, item.sku, item.size_label, 'graphite', item.stock
+from public.products cross join (values ('alt-s', 'S', 4), ('alt-m', 'M', 6), ('alt-l', 'L', 5)) item(sku,size_label,stock)
+where products.slug = 'altura-jersey' on conflict (sku) do nothing;
+
+insert into public.product_media (product_id, source_path, alt_text)
+select id, '/products/altura.webp', 'Altura Jersey · Vitrina+' from public.products p
+where slug = 'altura-jersey' and not exists (select 1 from public.product_media where product_id = p.id);
