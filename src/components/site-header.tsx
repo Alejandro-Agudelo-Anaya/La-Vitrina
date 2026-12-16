@@ -35,7 +35,9 @@ export function SiteHeader() {
 
   const switchLocale = () => {
     const nextLocale = locale === "es" ? "en" : "es";
-    const nextPath = pathname.replace(/^\/(es|en)(?=\/|$)/, `/${nextLocale}`);
+    const nextPath = ["/explination", "/flow-diagram"].includes(pathname)
+      ? `/${nextLocale}${pathname}`
+      : pathname.replace(/^\/(es|en)(?=\/|$)/, `/${nextLocale}`);
     router.push(nextPath + window.location.search + window.location.hash);
   };
 

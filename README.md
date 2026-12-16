@@ -4,6 +4,12 @@
 
 Vitrina Sport is a bilingual sports-commerce implementation showcase built with Next.js App Router, TypeScript, Tailwind CSS, Zod, Drizzle ORM, and AWS Amplify Gen 3 managed PostgreSQL/Better Auth. It is designed to demonstrate catalog and inventory, guest/member commerce, Placetopay integrations, order tracking, accelerated delivery simulation, and an interactive explanation hub.
 
+## Checkout integral
+
+The public site uses sandbox payment services. Open [the Spanish study guide](https://vitrina.alejoanaya.dev/explination), [the interactive sequence diagram](https://vitrina.alejoanaya.dev/flow-diagram) and [the authenticated payment lab](https://vitrina.alejoanaya.dev/es/payment-lab). See the [latest test matrix and provider constraints](docs/evidence/checkout-integral.md).
+
+The cart supports hosted WebCheckout, hosted partial payments and direct Gateway scenarios. Cards for direct sandbox scenarios are selected on the server. Never enter real payment data. Recent payments are accessible in the same browser from the cart. A pending status must be reconciled before trying another charge.
+
 ## Live URLs
 
 | Surface | URL |

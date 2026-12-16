@@ -145,3 +145,11 @@ fieldset {
     width: 2.4rem;
   }
 }
+
+#guide article {
+  overflow-wrap: anywhere;
+}
+
+#guide pre {
+  overflow-wrap: normal;
+}

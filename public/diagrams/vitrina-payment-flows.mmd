@@ -1,32 +1,51 @@
 sequenceDiagram
-    actor User
-    participant Merchant
-    participant Checkout as Placetopay WebCheckout
-    User->>Merchant: Start order
-    Merchant->>Merchant: Validate price and reserve stock
-    Merchant->>Checkout: POST /api/session
-    Checkout-->>Merchant: requestId + processUrl
-    Merchant-->>User: Redirect to processUrl
-    User->>Checkout: Complete hosted payment
-    Checkout-->>User: Return to returnUrl
-    Checkout-->>Merchant: Signed notification
-    Merchant->>Checkout: POST /api/session/{requestId}
-    Checkout-->>Merchant: Authoritative status
-    Merchant->>Merchant: Reconcile stock/order idempotently
-
-sequenceDiagram
-    actor User
-    participant Merchant
-    participant Gateway as Placetopay Gateway
-    User->>Merchant: Submit test instrument
-    Merchant->>Gateway: POST /gateway/information
-    Gateway-->>Merchant: Provider and conditional requirements
-    Merchant->>User: Request credit/OTP/AVS/bank if required
-    Merchant->>Gateway: POST /gateway/process
-    Gateway-->>Merchant: Status + internalReference
-    alt Pending
-      Merchant->>Gateway: POST /gateway/query every controlled interval
-    else Timeout without response
-      Merchant->>Gateway: POST /gateway/search by reference + amount
+    actor U as Usuario final
+    participant M as Comercio
+    participant P as Placetopay
+    U->>M: Carrito y datos de entrega
+    M->>M: Validar inventario, reservar y crear orden
+    alt WebCheckout
+      M->>P: POST /api/session
+      P-->>M: requestId y processUrl
+      M-->>U: Redirección
+      U->>P: Selección de medio y pago
+      par Retorno
+        P-->>U: returnUrl
+        U->>M: Abrir resultado
+      and Notificación independiente
+        P-->>M: Webhook firmado con requestId
+      end
+      M->>P: POST /api/session/{requestId}
+    else API Gateway
+      U->>M: Escenario de tarjeta de prueba
+      M->>P: POST /gateway/information
+      P-->>M: Requisitos del instrumento
+      M->>P: POST /gateway/process con idempotenceKey
+      alt Respuesta recibida
+        P-->>M: internalReference y estado
+      else Timeout
+        M->>P: /gateway/search por referencia y monto
+        P-->>M: Resolver coincidencia única
+      end
+      opt Notificación
+        P-->>M: Webhook firmado con internalReference
+      end
+      M->>P: /gateway/query con internalReference
     end
-    Merchant->>Gateway: Transaction action when required
+    P-->>M: Estado y datos de la operación
+    M->>M: Verificar firma si aplica, ID, referencia, monto y moneda
+    alt APPROVED verificado
+      M->>M: Descontar inventario una vez y crear entrega
+      M-->>U: Pago confirmado
+    else PENDING o resultado incierto
+      M-->>U: Mantener la reserva sin repetir cobro
+      loop Mientras esté pendiente
+        M->>P: Consultar estado
+        P-->>M: Estado actualizado
+      end
+    else APPROVED_PARTIAL o PARTIAL_EXPIRED
+      M-->>U: Revisar abono sin despachar
+    else REJECTED o FAILED definitivo
+      M->>M: Liberar reserva
+      M-->>U: Volver al carrito
+    end
