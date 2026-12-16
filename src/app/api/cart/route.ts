@@ -78,7 +78,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Invalid cart request",
+        error: error instanceof RangeError ? "stock" : "cart_unavailable",
       },
       { status: 400 },
     );
@@ -109,7 +109,7 @@ export async function PATCH(request: Request) {
   } catch (error) {
     return NextResponse.json(
       {
-        error: error instanceof Error ? error.message : "Invalid cart request",
+        error: error instanceof RangeError ? "stock" : "cart_unavailable",
       },
       { status: 400 },
     );

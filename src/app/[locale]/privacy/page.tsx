@@ -30,7 +30,9 @@ export default async function Page({
     <>
       <SiteHeader />
       <main className="mx-auto min-h-[70vh] max-w-3xl px-5 py-16">
-        <h1 className="font-display text-5xl font-bold">{info[0]}</h1>
+        <h1 className="font-display text-4xl sm:text-5xl font-bold">
+          {info[0]}
+        </h1>
         {info.slice(1).map((t) => (
           <p key={t} className="mt-6 leading-8">
             {t}

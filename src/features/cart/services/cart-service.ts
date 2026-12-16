@@ -139,7 +139,8 @@ export async function addGuestCartItem(
       .from(productVariants)
       .innerJoin(products, eq(productVariants.productId, products.id))
       .where(eq(productVariants.sku, variantSku))
-      .limit(1);
+      .limit(1)
+      .for("update", { of: productVariants });
 
     if (!variant?.published || (variant.premiumOnly && !premium))
       throw new Error("Product unavailable");
@@ -153,7 +154,7 @@ export async function addGuestCartItem(
       )
       .limit(1);
 
-    if ((currentLine?.quantity ?? 0) + quantity > available) {
+    if ((currentLine?.quantity ?? 0) + quantity > Math.min(20, available)) {
       throw new RangeError("Insufficient stock");
     }
 
@@ -228,7 +229,8 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
   const ownerHash = hashGuestCartHandle(ownerHandle);
   const guestHash = hashGuestCartHandle(guestHandle);
 
-  await database.transaction(async (transaction) => {
+  return database.transaction(async (transaction) => {
+    let adjusted = false;
     const [ownerCart] = await transaction
       .insert(carts)
       .values({ ownerId, guestHandleHash: ownerHash, currency: "COP" })
@@ -239,7 +241,7 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
       .from(carts)
       .where(eq(carts.guestHandleHash, guestHash))
       .limit(1);
-    if (!ownerCart || !guestCart || ownerCart.id === guestCart.id) return;
+    if (!ownerCart || !guestCart || ownerCart.id === guestCart.id) return false;
 
     const lines = await transaction
       .select()
@@ -265,32 +267,34 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
           ),
         )
         .limit(1);
-      if (
-        !inventory ||
-        (existingLine?.quantity ?? 0) + line.quantity >
-          inventory.available - inventory.reserved
-      ) {
-        throw new RangeError("Insufficient stock while merging carts");
-      }
+      // Stock can change between browsing as a guest and signing in.
+      const desired = (existingLine?.quantity ?? 0) + line.quantity;
+      const available = inventory
+        ? Math.max(0, inventory.available - inventory.reserved)
+        : 0;
+      const quantity = Math.min(desired, 20, available);
+      if (quantity < desired) adjusted = true;
+      if (!quantity) continue;
 
       await transaction
         .insert(cartItems)
         .values({
           cartId: ownerCart.id,
           variantId: line.variantId,
-          quantity: line.quantity,
+          quantity,
           unitPriceMinor: line.unitPriceMinor,
         })
         .onConflictDoUpdate({
           target: [cartItems.cartId, cartItems.variantId],
           set: {
-            quantity: sql`${cartItems.quantity} + ${line.quantity}`,
+            quantity,
             unitPriceMinor: line.unitPriceMinor,
             updatedAt: new Date(),
           },
         });
     }
     await transaction.delete(carts).where(eq(carts.id, guestCart.id));
+    return adjusted;
   });
 }
 

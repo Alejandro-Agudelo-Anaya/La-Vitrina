@@ -165,7 +165,13 @@ npm run test:e2e
 
 ## Measured Quality
 
-The integrated checkout passed ESLint, type checking, 45 Vitest tests across 16 files and the Next.js production build. Five Playwright checks passed on preview and production. They cover the storefront, mobile layout, guide, Vitrina+ collection, payment diagram and PDF response. See [integration evidence](docs/evidence/checkout-integral.md) for sandbox transactions and limitations. The earlier coverage baseline was 14.94% lines and has not been remeasured for this release.
+The integrated checkout passed ESLint, type checking, 48 Vitest tests across 16 files and the Next.js production build. The Playwright suite includes 13 public checks and two optional preview tests. It covers registration, validation in both languages, cart recovery, WebCheckout test data, Gateway, membership access, mobile layout, the payment diagram and the PDF. The public checks use isolated guest carts and simulate payment failures without charging a payment method.
+
+For the two additional browser tests, set `PLAYWRIGHT_BASE_URL` to the Amplify preview origin and run `VITRINA_SANDBOX_QA=1 npm run test:e2e`. These tests create disposable accounts and sandbox orders. Each successful Gateway order consumes one unit of preview stock. Keep the flag off on production.
+
+Choose **WebCheckout** on the checkout screen to see the sandbox card panel. Copy the selected number and use the displayed expiry and CVV in the hosted form. Gateway uses the selected outcome on the server. Use only fictional data. [Placetopay test cards](https://docs.placetopay.dev/gateway/testing-card/).
+
+See [integration evidence](docs/evidence/checkout-integral.md) for sandbox transactions and limitations. The earlier coverage baseline was 14.94% lines and has not been remeasured for this release.
 
 Focused evidence is recorded in `docs/evidence/placetopay-sandbox-evidence.md`. Generated reports under `coverage/`, `playwright-report/`, and `test-results/` are ignored and must be regenerated per execution.
 

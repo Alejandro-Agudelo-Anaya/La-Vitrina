@@ -1,4 +1,5 @@
 "use client";
+import { CheckoutTestCard } from "@/features/payments/components/checkout-test-card";
 
 import { ArrowRight, BracketsCurly } from "@phosphor-icons/react";
 import Link from "next/link";
@@ -356,6 +357,11 @@ export function PaymentLab({
           <BracketsCurly />{" "}
           {es ? "Respuesta sin datos sensibles" : "Redacted response"}
         </div>
+        {processUrl && (
+          <div className="mt-5">
+            <CheckoutTestCard locale={locale} />
+          </div>
+        )}
         {processUrl && (
           <a
             className="mt-5 inline-flex min-h-12 items-center bg-[var(--signal)] px-4 font-bold text-black"

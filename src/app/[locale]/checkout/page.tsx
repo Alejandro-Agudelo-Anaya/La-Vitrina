@@ -32,7 +32,11 @@ export default async function CheckoutPage({
   const cart = member
     ? await getMemberCart(member.user.id)
     : await getGuestCart(handle!);
-  if (cart.items.length === 0) redirect(`/${locale}/cart`);
+  if (
+    cart.items.length === 0 ||
+    cart.items.some((item) => item.quantity > item.stock)
+  )
+    redirect(`/${locale}/cart`);
 
   return (
     <>

@@ -12,7 +12,7 @@ import { isLocale } from "@/i18n/routing";
 
 interface ShopPageProps {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ category?: string; search?: string }>;
+  searchParams: Promise<{ category?: string; search?: string | string[] }>;
 }
 
 export default async function ShopPage({
@@ -25,6 +25,11 @@ export default async function ShopPage({
   const member = await getCurrentMember();
   const active = member ? await memberHasPremiumAccess(member.user.id) : false;
 
+  const search = (
+    Array.isArray(filters.search) ? filters.search[0] : filters.search
+  )
+    ?.trim()
+    .slice(0, 120);
   const exclusive = filters.category === "plus";
   const category = [
     "running",
@@ -40,7 +45,7 @@ export default async function ShopPage({
     : undefined;
   const catalog = await catalogService.listProducts({
     category,
-    search: filters.search,
+    search,
     locale,
   });
 
@@ -75,13 +80,15 @@ export default async function ShopPage({
                 <input
                   id="catalog-search"
                   name="search"
-                  defaultValue={filters.search}
+                  defaultValue={search}
+                  maxLength={120}
+                  type="search"
                   placeholder={
                     locale === "es"
                       ? "Buscar por producto o disciplina"
                       : "Search by product or sport"
                   }
-                  className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-[var(--muted)]"
+                  className="scroll-mt-28 min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-[var(--muted)]"
                 />
                 {category || exclusive ? (
                   <input
@@ -152,6 +159,14 @@ export default async function ShopPage({
                   ? "Prueba otra disciplina o término de búsqueda."
                   : "Try another sport or search term."}
               </p>
+              <a
+                href={"/" + locale + "/shop"}
+                className="mt-5 inline-flex min-h-12 items-center px-5 bg-[var(--signal)] text-black font-semibold"
+              >
+                {locale === "es"
+                  ? "Ver todos los productos"
+                  : "Browse all products"}
+              </a>
             </div>
           )}
         </section>

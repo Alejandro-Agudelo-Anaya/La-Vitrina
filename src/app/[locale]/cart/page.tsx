@@ -19,12 +19,17 @@ import { isLocale } from "@/i18n/routing";
 export const dynamic = "force-dynamic";
 
 interface CartPageProps {
+  searchParams: Promise<{ notice?: string }>;
   params: Promise<{ locale: string }>;
 }
 
-export default async function CartPage({ params }: CartPageProps) {
+export default async function CartPage({
+  params,
+  searchParams,
+}: CartPageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const { notice } = await searchParams;
   const member = await getCurrentMember();
   const handle = guestCookieValue(
     (await cookies()).get(GUEST_COOKIE_NAME)?.value,
@@ -49,6 +54,20 @@ export default async function CartPage({ params }: CartPageProps) {
     <>
       <SiteHeader />
       <main>
+        {member && (notice === "adjusted" || notice === "deferred") && (
+          <p
+            role="status"
+            className="bg-[var(--signal)] text-black px-5 py-4 text-center text-sm font-semibold"
+          >
+            {notice === "adjusted"
+              ? es
+                ? "Ajustamos las cantidades al combinar tus carritos según la disponibilidad. Revisa los productos antes de pagar."
+                : "Quantities were adjusted to available stock when merging your carts. Review your items before paying."
+              : es
+                ? "Iniciaste sesión, pero no pudimos combinar los carritos. Revisa si falta algún producto antes de pagar."
+                : "You are signed in, but we could not merge your carts. Check for missing items before paying."}
+          </p>
+        )}
         {recent.some((o) => o.status === "pending") && (
           <a
             className="block bg-[var(--signal)] p-4 text-center font-bold text-black"

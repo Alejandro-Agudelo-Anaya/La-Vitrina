@@ -1,3 +1,7 @@
+import {
+  contactSchema,
+  addressSchema,
+} from "@/features/auth/domain/registration";
 import { majorAmount } from "@/features/catalog/domain/money";
 import { randomUUID } from "node:crypto";
 
@@ -20,36 +24,24 @@ import {
 } from "@/infrastructure/database/schema";
 import { createWebCheckoutSession } from "@/infrastructure/payments/placetopay-client";
 
-export const startCheckoutSchema = z.object({
-  idempotencyKey: z.uuid(),
-  locale: z.enum(["es", "en"]),
-  origin: z.url(),
-  method: z.enum(["webcheckout", "partial", "gateway"]).default("webcheckout"),
-  scenario: z.enum(["approved", "pending", "rejected"]).default("approved"),
-  expectedTotal: z.number().int().positive().optional(),
-  ipAddress: z.string().default("127.0.0.1"),
-  userAgent: z.string().max(255).default("Vitrina"),
-  customer: z.object({
-    firstName: z.string().trim().min(2).max(80),
-    lastName: z.string().trim().min(2).max(100),
-    documentId: z
-      .string()
-      .trim()
-      .regex(/^\d{6,12}$/),
-    email: z.email().optional(),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[0-9\s-]{8,18}$/),
-  }),
-  address: z.object({
-    lineOne: z.string().trim().min(5).max(200),
-    city: z.string().trim().min(2).max(100),
-    stateRegion: z.string().trim().min(2).max(100),
-    postalCode: z.string().trim().max(20).optional(),
-    country: z.string().length(2).default("CO"),
-  }),
-});
+export const startCheckoutSchema = z
+  .object({
+    idempotencyKey: z.uuid(),
+    locale: z.enum(["es", "en"]),
+    origin: z.url(),
+    method: z
+      .enum(["webcheckout", "partial", "gateway"])
+      .default("webcheckout"),
+    scenario: z.enum(["approved", "pending", "rejected"]).default("approved"),
+    expectedTotal: z.number().int().positive().optional(),
+    ipAddress: z.string().default("127.0.0.1"),
+    userAgent: z.string().max(255).default("Vitrina"),
+    customer: contactSchema.extend({ email: z.email().optional() }),
+    address: addressSchema,
+  })
+  .refine((input) => input.method !== "gateway" || !!input.customer.email, {
+    path: ["customer", "email"],
+  });
 
 export type StartCheckoutInput = z.infer<typeof startCheckoutSchema>;
 

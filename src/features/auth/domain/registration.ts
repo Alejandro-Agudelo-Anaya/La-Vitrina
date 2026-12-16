@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-const reservedUsernames = new Set(["admin", "administrator", "root", "support", "vitrina", "placetopay"]);
+const reservedUsernames = new Set([
+  "admin",
+  "administrator",
+  "root",
+  "support",
+  "vitrina",
+  "placetopay",
+]);
 
 export const usernameSchema = z
   .string()
@@ -9,7 +16,10 @@ export const usernameSchema = z
   .min(3)
   .max(30)
   .regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/)
-  .refine((username) => !reservedUsernames.has(username), "Username is reserved");
+  .refine(
+    (username) => !reservedUsernames.has(username),
+    "Username is reserved",
+  );
 
 export const addressSchema = z.object({
   lineOne: z.string().trim().min(5).max(200),
@@ -20,16 +30,26 @@ export const addressSchema = z.object({
   deliveryNotes: z.string().trim().max(300).optional(),
 });
 
-export const registrationSchema = z
-  .object({
-    firstName: z.string().trim().min(2).max(80),
-    lastName: z.string().trim().min(2).max(100),
-    documentId: z.string().trim().regex(/^\d{6,12}$/),
-    phone: z.string().trim().regex(/^\+?[0-9\s-]{8,18}$/),
-    address: addressSchema,
+export const contactSchema = z.object({
+  firstName: z.string().trim().min(2).max(80),
+  lastName: z.string().trim().min(2).max(100),
+  documentId: z
+    .string()
+    .trim()
+    .regex(/^\d{6,12}$/),
+  phone: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/[ ()-]/g, ""))
+    .pipe(z.string().regex(/^\+?[0-9]{8,15}$/)),
+});
+export const profileSchema = contactSchema.extend({ address: addressSchema });
+
+export const registrationSchema = profileSchema
+  .extend({
     username: usernameSchema,
     password: z.string().min(10).max(128),
-    passwordConfirmation: z.string().min(10).max(128),
+    passwordConfirmation: z.string().min(1).max(128),
   })
   .refine((data) => data.password === data.passwordConfirmation, {
     path: ["passwordConfirmation"],

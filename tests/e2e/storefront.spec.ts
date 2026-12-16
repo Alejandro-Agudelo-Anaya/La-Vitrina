@@ -72,3 +72,49 @@ test("the public delivery includes a PDF and a working membership lesson", async
   ).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(3);
 });
+
+test("registration explains invalid data at the right step without leaking validator details", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 810 });
+  await page.goto("/es/account");
+  const field = (name: string) => page.locator("#signup-" + name);
+  const next = page.getByRole("button", { name: "Continuar", exact: true });
+  await expect(next).toBeEnabled();
+  for (const [name, value] of Object.entries({
+    firstName: "Ana",
+    lastName: "Prueba",
+    documentId: "12345678",
+    phone: "123",
+    lineOne: "Calle 10",
+    city: "Cali",
+    stateRegion: "Valle",
+  }))
+    await field(name).fill(value);
+  await next.click();
+  await expect(field("phone")).toBeFocused();
+  await expect(page.locator("#help-phone[role=alert]")).toContainText(
+    "8 a 15 dígitos",
+  );
+  await field("phone").fill("+57 300 123 4567");
+  await next.click();
+  await expect(field("username")).toBeFocused();
+  await field("username").fill("ana.test");
+  await field("password").fill("abc");
+  await field("passwordConfirmation").fill("abc");
+  await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
+  await expect(field("password")).toBeFocused();
+  await expect(page.locator("#help-password[role=alert]")).toContainText(
+    "10 y 128",
+  );
+  await expect(page.locator("body")).not.toContainText(
+    /invalid_format|too_small|regex|ZodError/,
+  );
+  await page.getByRole("button", { name: "Atrás" }).click();
+  await expect(field("phone")).toHaveValue("+57 300 123 4567");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+});

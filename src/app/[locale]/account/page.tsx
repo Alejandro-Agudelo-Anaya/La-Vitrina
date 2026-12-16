@@ -24,7 +24,7 @@ export default async function AccountPage({
     <>
       <SiteHeader />
       {member && <MembershipSync />}
-      <main className="mx-auto min-h-[70vh] max-w-[1200px] px-5 py-14 sm:px-8 lg:px-12">
+      <main className="mx-auto [overflow-wrap:anywhere] min-h-[70vh] max-w-[1200px] px-5 py-14 sm:px-8 lg:px-12">
         {member ? (
           <div className="grid gap-10 lg:grid-cols-[280px_1fr]">
             <aside className="border-t border-[var(--line)] pt-5">

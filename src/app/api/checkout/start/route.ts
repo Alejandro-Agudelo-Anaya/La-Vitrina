@@ -43,7 +43,9 @@ export async function POST(request: Request) {
           error instanceof ZodError
             ? "invalid"
             : error instanceof Error &&
-                /stock|Cart changed|unavailable/.test(error.message)
+                /stock|Cart changed|Cart is empty|Cart was not found|unavailable/.test(
+                  error.message,
+                )
               ? "cart"
               : "provider",
       },

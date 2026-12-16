@@ -27,22 +27,28 @@ export function TimeMachine({
     async (body: Record<string, unknown>) => {
       setBusy(true);
       setMessage(null);
-      const response = await fetch("/api/simulation", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const result = await response.json();
-      setBusy(false);
-      if (!response.ok) {
-        setMessage(String(result.error));
-        return;
+      try {
+        const response = await fetch("/api/simulation", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error("simulation");
+        if (result.clock?.simulatedAt) setDate(result.clock.simulatedAt);
+        if (result.result?.simulatedAt) setDate(result.result.simulatedAt);
+        router.refresh();
+      } catch {
+        setMessage(
+          locale === "es"
+            ? "No pudimos actualizar el seguimiento. Revisa tu sesión e intenta de nuevo."
+            : "Tracking could not be updated. Check your session and try again.",
+        );
+      } finally {
+        setBusy(false);
       }
-      if (result.clock?.simulatedAt) setDate(result.clock.simulatedAt);
-      if (result.result?.simulatedAt) setDate(result.result.simulatedAt);
-      router.refresh();
     },
-    [router],
+    [router, locale],
   );
 
   useEffect(() => {
@@ -112,7 +118,7 @@ export function TimeMachine({
         x1: 1 día/min · x2: 2 días/min
       </p>
       {message ? (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-sm text-[var(--action)]">
           {message}
         </p>
       ) : null}

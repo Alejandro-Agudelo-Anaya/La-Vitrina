@@ -1,4 +1,14 @@
 "use client";
+import { CheckoutTestCard } from "@/features/payments/components/checkout-test-card";
+import Link from "next/link";
+import { z } from "zod";
+import { profileSchema } from "@/features/auth/domain/registration";
+import {
+  fieldErrors,
+  focusField,
+  type FieldErrors,
+  type FieldName,
+} from "@/features/auth/domain/form-feedback";
 import { useInteractive } from "@/components/use-interactive";
 
 import { ArrowRight, LockKey } from "@phosphor-icons/react";
@@ -20,6 +30,7 @@ export function CheckoutForm({
 }) {
   const [submitting, setSubmitting] = useState(false);
   const interactive = useInteractive();
+  const [issues, setIssues] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const es = locale === "es";
   const attempt = useRef("");
@@ -29,9 +40,25 @@ export function CheckoutForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || !interactive) return;
     const data = new FormData(event.currentTarget);
-    setSubmitting(true);
     setError(null);
+    const input = profileSchema
+      .extend({ email: gateway ? z.email() : z.email().optional() })
+      .safeParse({
+        ...Object.fromEntries(data),
+        email: String(data.get("email") ?? "").trim() || undefined,
+        address: Object.fromEntries(data),
+      });
+    if (!input.success) {
+      const errors = fieldErrors(input.error, locale);
+      setIssues(errors);
+      focusField(event.currentTarget, Object.keys(errors)[0]);
+      return;
+    }
+    const { address, ...customer } = input.data;
+    setIssues({});
+    setSubmitting(true);
     try {
       attempt.current ||= crypto.randomUUID();
       const response = await fetch("/api/checkout/start", {
@@ -43,20 +70,8 @@ export function CheckoutForm({
           scenario: data.get("scenario") || "approved",
           expectedTotal: getCartTotal(cart),
           locale,
-          customer: {
-            firstName: data.get("firstName"),
-            lastName: data.get("lastName"),
-            documentId: data.get("documentId"),
-            email: String(data.get("email") || "") || undefined,
-            phone: data.get("phone"),
-          },
-          address: {
-            lineOne: data.get("lineOne"),
-            city: data.get("city"),
-            stateRegion: data.get("stateRegion"),
-            postalCode: String(data.get("postalCode") || "") || undefined,
-            country: "CO",
-          },
+          customer,
+          address,
         }),
       });
       const result = await response.json();
@@ -90,24 +105,22 @@ export function CheckoutForm({
   }
 
   const field = (
-    name: string,
+    name: FieldName,
     label: string,
     type = "text",
     required = true,
   ) => (
-    <label className="grid gap-2 text-sm font-semibold">
-      {label}
+    <div className="grid min-w-0 content-start gap-2 text-sm font-semibold">
+      <label htmlFor={"contact-" + name}>{label}</label>
       <input
         defaultValue={defaults?.[name]}
-        minLength={name === "lineOne" ? 5 : required ? 2 : undefined}
-        maxLength={name === "postalCode" ? 20 : 80}
-        pattern={
-          name === "documentId"
-            ? "[0-9]{6,12}"
-            : name === "phone"
-              ? "[+]?[0-9]{8,15}"
-              : undefined
-        }
+        id={"contact-" + name}
+        aria-invalid={Boolean(issues[name])}
+        aria-describedby={issues[name] ? "issue-" + name : undefined}
+        onChange={() => {
+          if (issues[name]) setIssues((old) => ({ ...old, [name]: undefined }));
+        }}
+        inputMode={name === "documentId" ? "numeric" : undefined}
         placeholder={
           name === "documentId"
             ? "12345678"
@@ -118,13 +131,26 @@ export function CheckoutForm({
         name={name}
         type={type}
         required={required}
-        className="w-full min-h-12 border border-[var(--line)] bg-transparent px-4 outline-none focus:border-[var(--ink)]"
+        className="w-full min-w-0 scroll-mt-32 min-h-12 aria-invalid:border-[var(--action)] focus:ring-2 focus:ring-[var(--ink)] border border-[var(--line)] bg-transparent px-4 outline-none focus:border-[var(--ink)]"
       />
-    </label>
+      {issues[name] && (
+        <span
+          role="alert"
+          id={"issue-" + name}
+          className="text-[var(--action)]"
+        >
+          {issues[name]}
+        </span>
+      )}
+    </div>
   );
 
   return (
-    <form onSubmit={submit} className="grid gap-10 lg:grid-cols-[1fr_380px]">
+    <form
+      noValidate
+      onSubmit={submit}
+      className="grid gap-10 lg:grid-cols-[1fr_380px]"
+    >
       <section>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--action)]">
           {locale === "es" ? "Entrega y contacto" : "Delivery and contact"}
@@ -207,7 +233,11 @@ export function CheckoutForm({
                 name="method"
                 value={key}
                 checked={method === key}
-                onChange={() => setMethod(key)}
+                onChange={() => {
+                  setMethod(key);
+                  setIssues((old) => ({ ...old, email: undefined }));
+                  setError(null);
+                }}
               />
               <span className="grid gap-1">
                 <strong>{title}</strong>
@@ -236,15 +266,17 @@ export function CheckoutForm({
           )}
         </fieldset>
       </section>
-      <aside className="h-fit bg-[#111315] p-6 text-white lg:sticky lg:top-28">
+      <aside className="min-w-0 h-fit bg-[#111315] p-4 sm:p-6 text-white">
         <h2 className="font-display text-2xl font-semibold">
           {locale === "es" ? "Pago seguro" : "Secure checkout"}
         </h2>
-        <p className="mt-3 text-sm leading-6 text-white/80">
-          {es
-            ? "Entorno de pruebas. Usa solo datos ficticios. No se mueve dinero real."
-            : "Test environment. Only use fictional data. No real money moves."}
-        </p>
+        {gateway && (
+          <p className="mt-3 text-sm leading-6 text-white/80">
+            {es
+              ? "Entorno de pruebas. Usa solo datos ficticios. No se mueve dinero real."
+              : "Test environment. Only use fictional data. No real money moves."}
+          </p>
+        )}
         <ul className="mt-6 grid gap-3 text-sm">
           {cart.items.map((item) => (
             <li className="flex justify-between gap-4" key={item.id}>
@@ -267,9 +299,20 @@ export function CheckoutForm({
             {formatMoney(getCartTotal(cart), cart.currency, moneyLocale)}
           </span>
         </div>
+        {!gateway && (
+          <div className="mt-5">
+            <CheckoutTestCard locale={locale} />
+          </div>
+        )}
         {error ? (
           <p role="alert" className="mt-4 text-sm text-red-300">
-            {error}
+            {error}{" "}
+            <Link
+              className="underline text-white"
+              href={"/" + locale + "/cart"}
+            >
+              {es ? "Ver carrito" : "View cart"}
+            </Link>
           </p>
         ) : null}
         <button

@@ -1,4 +1,5 @@
 "use client";
+import { CheckoutTestCard } from "@/features/payments/components/checkout-test-card";
 
 import {
   ArrowRight,
@@ -139,6 +140,7 @@ export function JoinMembershipButton({
             ? "Hay un pago en curso. Consulta su estado antes de iniciar otro."
             : "A payment is in progress. Check it before starting another."}
         </p>
+        {processUrl && <CheckoutTestCard locale={locale} />}
         {processUrl && (
           <a className={primary} href={processUrl}>
             {es ? "Continuar en Placetopay" : "Resume in Placetopay"}
@@ -270,6 +272,7 @@ export function JoinMembershipButton({
           ))}
         </fieldset>
       )}
+      {!gateway && <CheckoutTestCard locale={locale} />}
       {manage && (
         <p className="text-sm">
           {es

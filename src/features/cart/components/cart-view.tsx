@@ -1,5 +1,6 @@
 "use client";
 
+import { useInteractive } from "@/components/use-interactive";
 import { Minus, Plus, Trash } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +21,7 @@ export function CartView({
   initialCart: Cart;
   locale: Locale;
 }) {
+  const ready = useInteractive();
   const [cart, setCart] = useState(initialCart);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,7 +85,14 @@ export function CartView({
             {locale === "es" ? "Tu carrito" : "Your cart"}
           </h1>
           <span className="text-sm text-[var(--muted)]">
-            {getCartItemCount(cart)} items
+            {getCartItemCount(cart)}{" "}
+            {locale === "es"
+              ? getCartItemCount(cart) === 1
+                ? "producto"
+                : "productos"
+              : getCartItemCount(cart) === 1
+                ? "item"
+                : "items"}
           </span>
         </div>
         <div className="divide-y divide-[var(--line)]">
@@ -118,8 +127,13 @@ export function CartView({
                   <button
                     type="button"
                     className="grid size-10 place-items-center"
-                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                    disabled={busyItemId !== null}
+                    onClick={() =>
+                      updateQuantity(
+                        item.id,
+                        Math.min(item.stock, item.quantity - 1),
+                      )
+                    }
+                    disabled={!ready || busyItemId !== null}
                     aria-label={
                       locale === "es"
                         ? "Disminuir cantidad"
@@ -136,6 +150,7 @@ export function CartView({
                     className="grid size-10 place-items-center"
                     onClick={() => updateQuantity(item.id, item.quantity + 1)}
                     disabled={
+                      !ready ||
                       busyItemId !== null ||
                       item.quantity >= Math.min(20, item.stock)
                     }
@@ -148,10 +163,21 @@ export function CartView({
                     <Plus />
                   </button>
                 </div>
+                {item.quantity >= Math.min(20, item.stock) && (
+                  <p className="mt-2 text-sm text-[var(--muted)]">
+                    {item.stock === 0
+                      ? locale === "es"
+                        ? "Agotado. Retíralo para continuar."
+                        : "Sold out. Remove this item to proceed."
+                      : locale === "es"
+                        ? "Máximo disponible: " + Math.min(item.stock, 20)
+                        : "Maximum available: " + Math.min(item.stock, 20)}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
-                disabled={busyItemId !== null}
+                disabled={!ready || busyItemId !== null}
                 className="self-start justify-self-end p-2 text-[var(--muted)] hover:text-red-500"
                 onClick={() => updateQuantity(item.id, 0)}
                 aria-label={
@@ -190,12 +216,19 @@ export function CartView({
           </p>
         )}
         <Link
-          aria-disabled={!!busyItemId}
+          aria-disabled={
+            !!busyItemId ||
+            cart.items.some((item) => item.quantity > item.stock)
+          }
           onClick={(e) => {
-            if (busyItemId) e.preventDefault();
+            if (
+              busyItemId ||
+              cart.items.some((item) => item.quantity > item.stock)
+            )
+              e.preventDefault();
           }}
           href={`/${locale}/checkout`}
-          className="mt-6 flex min-h-12 items-center justify-center bg-[var(--signal)] px-5 text-sm font-bold uppercase tracking-[0.1em] text-black"
+          className="aria-disabled:opacity-50 mt-6 flex min-h-12 items-center justify-center bg-[var(--signal)] px-5 text-sm font-bold uppercase tracking-[0.1em] text-black"
         >
           {locale === "es" ? "Continuar al pago" : "Continue to checkout"}
         </Link>

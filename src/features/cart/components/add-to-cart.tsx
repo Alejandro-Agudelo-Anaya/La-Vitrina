@@ -37,7 +37,15 @@ export function AddToCart({ product, locale }: AddToCartProps) {
 
       if (!response.ok) {
         setStatus("idle");
-        setError(String(result.error ?? "Could not update cart"));
+        setError(
+          result.error === "stock"
+            ? locale === "es"
+              ? "No quedan suficientes unidades de esta talla. Revisa la cantidad en tu carrito."
+              : "Not enough stock in this size. Check the quantity in your cart."
+            : locale === "es"
+              ? "No pudimos agregar el producto. Revisa la disponibilidad y vuelve a intentarlo."
+              : "Unable to add this item. Check availability and try again.",
+        );
         return;
       }
 
@@ -62,8 +70,12 @@ export function AddToCart({ product, locale }: AddToCartProps) {
             <button
               key={variant.id}
               type="button"
-              disabled={!interactive || variant.stock === 0}
+              aria-pressed={variantSku === variant.id}
+              disabled={
+                !interactive || status === "saving" || variant.stock === 0
+              }
               onClick={() => {
+                setError(null);
                 setVariantSku(variant.id);
                 setStatus("idle");
               }}
@@ -90,17 +102,21 @@ export function AddToCart({ product, locale }: AddToCartProps) {
         ) : (
           <Basket size={21} aria-hidden="true" />
         )}
-        {status === "saving"
+        {!variantSku
           ? locale === "es"
-            ? "Agregando…"
-            : "Adding…"
-          : status === "saved"
+            ? "Producto agotado"
+            : "Sold out"
+          : status === "saving"
             ? locale === "es"
-              ? "Agregado al carrito"
-              : "Added to cart"
-            : locale === "es"
-              ? "Agregar al carrito"
-              : "Add to cart"}
+              ? "Agregando…"
+              : "Adding…"
+            : status === "saved"
+              ? locale === "es"
+                ? "Agregado al carrito"
+                : "Added to cart"
+              : locale === "es"
+                ? "Agregar al carrito"
+                : "Add to cart"}
       </button>
       {status === "saved" && (
         <button
@@ -112,7 +128,7 @@ export function AddToCart({ product, locale }: AddToCartProps) {
         </button>
       )}
       {error ? (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-sm text-[var(--action)]">
           {error}
         </p>
       ) : null}
