@@ -145,9 +145,9 @@ AMPLIFY_BACKEND_URL=http://localhost:3001 npm run db:seed
 The seed is idempotent and writes real rows for:
 
 - Six categories
-- Six products
-- Seventeen product variants and stock levels
-- Six product media records
+- Seven products
+- Twenty product variants and stock levels
+- Seven product media records
 
 The local product images are documented in `public/products/README.md`. Replace demonstration media with owned/licensed catalog photography before commercial use.
 
@@ -165,20 +165,7 @@ npm run test:e2e
 
 ## Measured Quality
 
-Historical baseline before the integrated checkout and membership changes
-
-- Vitest: 12 files, 33 assertions passed.
-- Playwright: 3 production smoke tests passed.
-- Build: 39 routes generated; cart, checkout, auth, payments, simulation, and job routes are dynamic server routes.
-- Coverage: 14.94% lines, 14.03% statements, 17.90% functions, 12.48% branches across the whole feature/infrastructure surface, including provider adapters and UI. Domain-heavy modules have higher focused coverage; the low total is retained as an explicit risk, not hidden.
-
-```mermaid
-pie title Vitrina validation surfaces
-  "Unit assertions" : 33
-  "Production E2E smoke" : 3
-  "Sandbox transaction outcomes" : 3
-  "Deployed environments" : 2
-```
+The integrated checkout passed ESLint, type checking, 45 Vitest tests across 16 files and the Next.js production build. Five Playwright checks passed on preview and production. They cover the storefront, mobile layout, guide, Vitrina+ collection, payment diagram and PDF response. See [integration evidence](docs/evidence/checkout-integral.md) for sandbox transactions and limitations. The earlier coverage baseline was 14.94% lines and has not been remeasured for this release.
 
 Focused evidence is recorded in `docs/evidence/placetopay-sandbox-evidence.md`. Generated reports under `coverage/`, `playwright-report/`, and `test-results/` are ignored and must be regenerated per execution.
 
