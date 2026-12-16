@@ -52,3 +52,23 @@ test("the Spanish guide works without storefront navigation", async ({
     "El viaje",
   );
 });
+
+test("the public delivery includes a PDF and a working membership lesson", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/answer.pdf");
+  expect(response.ok()).toBeTruthy();
+  expect(response.headers()["content-type"]).toContain("application/pdf");
+  expect((await response.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.goto("/es/explination#subscription-recurrence");
+  await page
+    .getByRole("button", { name: "Canceló antes", exact: true })
+    .click();
+  await expect(page.getByText(/Ana desactivó el autopago/)).toBeVisible();
+  await page.goto("/es/shop?category=plus");
+  await expect(
+    page.getByRole("link", { name: "Desbloquear Altura Jersey" }),
+  ).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(3);
+});
