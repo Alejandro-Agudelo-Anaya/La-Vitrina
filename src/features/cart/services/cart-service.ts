@@ -1,3 +1,4 @@
+import { memberHasPremiumAccess } from "@/features/membership/services/membership-service";
 import { randomBytes, createHash } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
@@ -19,6 +20,11 @@ export { GUEST_COOKIE_NAME };
 
 export function createGuestCartHandle(): string {
   return randomBytes(24).toString("base64url");
+}
+
+// Only the server may construct authenticated cart handles.
+export function guestCookieValue(value?: string) {
+  return value && /^[A-Za-z0-9_-]{32}$/.test(value) ? value : undefined;
 }
 
 export function hashGuestCartHandle(handle: string): string {
@@ -45,7 +51,10 @@ async function getOrCreateCartId(handle: string): Promise<string> {
   return created.id;
 }
 
-export async function getGuestCart(handle: string): Promise<Cart> {
+export async function getGuestCart(
+  handle: string,
+  premium = false,
+): Promise<Cart> {
   const { database } = await getAdminDatabase();
   const handleHash = hashGuestCartHandle(handle);
   const [cart] = await database
@@ -67,7 +76,11 @@ export async function getGuestCart(handle: string): Promise<Cart> {
       size: productVariants.sizeLabel,
       color: productVariants.colorLabel,
       quantity: cartItems.quantity,
-      unitPriceMinor: cartItems.unitPriceMinor,
+      unitPriceMinor: premium
+        ? sql<number>`coalesce(${products.memberPriceMinor}, ${products.priceMinor})`.mapWith(
+            Number,
+          )
+        : products.priceMinor,
       available: productVariants.stockAvailable,
       reserved: productVariants.stockReserved,
     })
@@ -104,6 +117,7 @@ export async function addGuestCartItem(
   handle: string,
   variantSku: string,
   quantity: number,
+  premium = false,
 ): Promise<Cart> {
   if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) {
     throw new RangeError("Quantity must be between 1 and 20");
@@ -116,6 +130,8 @@ export async function addGuestCartItem(
     const [variant] = await transaction
       .select({
         id: productVariants.id,
+        premiumOnly: products.premiumOnly,
+        published: products.published,
         stockAvailable: productVariants.stockAvailable,
         stockReserved: productVariants.stockReserved,
         priceMinor: products.priceMinor,
@@ -123,23 +139,22 @@ export async function addGuestCartItem(
       .from(productVariants)
       .innerJoin(products, eq(productVariants.productId, products.id))
       .where(eq(productVariants.sku, variantSku))
-      .limit(1);
+      .limit(1)
+      .for("update", { of: productVariants });
 
-    if (!variant) throw new Error("Product variant was not found");
+    if (!variant?.published || (variant.premiumOnly && !premium))
+      throw new Error("Product unavailable");
     const available = variant.stockAvailable - variant.stockReserved;
 
     const [currentLine] = await transaction
       .select({ quantity: cartItems.quantity })
       .from(cartItems)
       .where(
-        and(
-          eq(cartItems.cartId, cartId),
-          eq(cartItems.variantId, variant.id),
-        ),
+        and(eq(cartItems.cartId, cartId), eq(cartItems.variantId, variant.id)),
       )
       .limit(1);
 
-    if ((currentLine?.quantity ?? 0) + quantity > available) {
+    if ((currentLine?.quantity ?? 0) + quantity > Math.min(20, available)) {
       throw new RangeError("Insufficient stock");
     }
 
@@ -165,10 +180,17 @@ export async function addGuestCartItem(
 }
 
 export async function getMemberCart(ownerId: string): Promise<Cart> {
-  return getGuestCart(`owner:${ownerId}`);
+  return getGuestCart(
+    `owner:${ownerId}`,
+    await memberHasPremiumAccess(ownerId),
+  );
 }
 
-export async function addMemberCartItem(ownerId: string, variantSku: string, quantity: number) {
+export async function addMemberCartItem(
+  ownerId: string,
+  variantSku: string,
+  quantity: number,
+) {
   const handle = `owner:${ownerId}`;
   const { database } = await getAdminDatabase();
   const handleHash = hashGuestCartHandle(handle);
@@ -178,13 +200,27 @@ export async function addMemberCartItem(ownerId: string, variantSku: string, qua
     .where(eq(carts.guestHandleHash, handleHash))
     .limit(1);
   if (!existing) {
-    await database.insert(carts).values({ ownerId, guestHandleHash: handleHash, currency: "COP" }).onConflictDoNothing();
+    await database
+      .insert(carts)
+      .values({ ownerId, guestHandleHash: handleHash, currency: "COP" })
+      .onConflictDoNothing();
   }
-  return addGuestCartItem(handle, variantSku, quantity);
+  await addGuestCartItem(
+    handle,
+    variantSku,
+    quantity,
+    await memberHasPremiumAccess(ownerId),
+  );
+  return getMemberCart(ownerId);
 }
 
-export async function updateMemberCartItem(ownerId: string, itemId: string, quantity: number) {
-  return updateGuestCartItem(`owner:${ownerId}`, itemId, quantity);
+export async function updateMemberCartItem(
+  ownerId: string,
+  itemId: string,
+  quantity: number,
+) {
+  await updateGuestCartItem(`owner:${ownerId}`, itemId, quantity);
+  return getMemberCart(ownerId);
 }
 
 export async function mergeGuestCart(ownerId: string, guestHandle: string) {
@@ -193,7 +229,8 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
   const ownerHash = hashGuestCartHandle(ownerHandle);
   const guestHash = hashGuestCartHandle(guestHandle);
 
-  await database.transaction(async (transaction) => {
+  return database.transaction(async (transaction) => {
+    let adjusted = false;
     const [ownerCart] = await transaction
       .insert(carts)
       .values({ ownerId, guestHandleHash: ownerHash, currency: "COP" })
@@ -204,12 +241,18 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
       .from(carts)
       .where(eq(carts.guestHandleHash, guestHash))
       .limit(1);
-    if (!ownerCart || !guestCart || ownerCart.id === guestCart.id) return;
+    if (!ownerCart || !guestCart || ownerCart.id === guestCart.id) return false;
 
-    const lines = await transaction.select().from(cartItems).where(eq(cartItems.cartId, guestCart.id));
+    const lines = await transaction
+      .select()
+      .from(cartItems)
+      .where(eq(cartItems.cartId, guestCart.id));
     for (const line of lines) {
       const [inventory] = await transaction
-        .select({ available: productVariants.stockAvailable, reserved: productVariants.stockReserved })
+        .select({
+          available: productVariants.stockAvailable,
+          reserved: productVariants.stockReserved,
+        })
         .from(productVariants)
         .where(eq(productVariants.id, line.variantId))
         .limit(1)
@@ -217,27 +260,41 @@ export async function mergeGuestCart(ownerId: string, guestHandle: string) {
       const [existingLine] = await transaction
         .select({ quantity: cartItems.quantity })
         .from(cartItems)
-        .where(and(eq(cartItems.cartId, ownerCart.id), eq(cartItems.variantId, line.variantId)))
+        .where(
+          and(
+            eq(cartItems.cartId, ownerCart.id),
+            eq(cartItems.variantId, line.variantId),
+          ),
+        )
         .limit(1);
-      if (!inventory || (existingLine?.quantity ?? 0) + line.quantity > inventory.available - inventory.reserved) {
-        throw new RangeError("Insufficient stock while merging carts");
-      }
+      // Stock can change between browsing as a guest and signing in.
+      const desired = (existingLine?.quantity ?? 0) + line.quantity;
+      const available = inventory
+        ? Math.max(0, inventory.available - inventory.reserved)
+        : 0;
+      const quantity = Math.min(desired, 20, available);
+      if (quantity < desired) adjusted = true;
+      if (!quantity) continue;
 
-      await transaction.insert(cartItems).values({
-        cartId: ownerCart.id,
-        variantId: line.variantId,
-        quantity: line.quantity,
-        unitPriceMinor: line.unitPriceMinor,
-      }).onConflictDoUpdate({
-        target: [cartItems.cartId, cartItems.variantId],
-        set: {
-          quantity: sql`${cartItems.quantity} + ${line.quantity}`,
+      await transaction
+        .insert(cartItems)
+        .values({
+          cartId: ownerCart.id,
+          variantId: line.variantId,
+          quantity,
           unitPriceMinor: line.unitPriceMinor,
-          updatedAt: new Date(),
-        },
-      });
+        })
+        .onConflictDoUpdate({
+          target: [cartItems.cartId, cartItems.variantId],
+          set: {
+            quantity,
+            unitPriceMinor: line.unitPriceMinor,
+            updatedAt: new Date(),
+          },
+        });
     }
     await transaction.delete(carts).where(eq(carts.id, guestCart.id));
+    return adjusted;
   });
 }
 

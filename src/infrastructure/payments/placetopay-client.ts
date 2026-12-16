@@ -28,7 +28,11 @@ function url(base: string, path: string) {
   return `${base.replace(/\/$/, "")}${path}`;
 }
 
-async function postJson<T>(endpoint: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+async function postJson<T>(
+  endpoint: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+): Promise<T> {
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -37,7 +41,12 @@ async function postJson<T>(endpoint: string, body: unknown, schema: z.ZodType<T>
     signal: AbortSignal.timeout(20_000),
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  const labStatus =
+    schema instanceof z.ZodUnknown &&
+    z
+      .object({ status: z.object({ message: z.string(), status: z.string() }) })
+      .safeParse(payload).success;
+  if (!response.ok && !labStatus) {
     throw new Error(`Placetopay request failed with HTTP ${response.status}`);
   }
   return schema.parse(payload);
@@ -81,7 +90,12 @@ export async function cancelWebCheckoutSession(requestId: number) {
     url(config.checkoutBaseUrl, `/api/session/${requestId}/cancel`),
     { auth: createFreshAuth() },
     z.object({
-      status: z.object({ status: z.string(), reason: z.string(), message: z.string(), date: z.string() }),
+      status: z.object({
+        status: z.string(),
+        reason: z.string(),
+        message: z.string(),
+        date: z.string(),
+      }),
       session: z.unknown().optional(),
     }),
   );

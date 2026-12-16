@@ -11,8 +11,12 @@ describe("ProductCard", () => {
 
     render(<ProductCard product={product} locale="es" />);
 
-    expect(screen.getByRole("heading", { name: product.name.es })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: `Ver ${product.name.es}` })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: product.name.es }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: `Ver ${product.name.es}` }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/COP/)).toBeInTheDocument();
   });
 
@@ -23,9 +27,8 @@ describe("ProductCard", () => {
     render(<ProductCard product={product} locale="en" />);
 
     expect(screen.getByText("Vitrina+")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: `Unlock ${product.name.en}` })).toHaveAttribute(
-      "href",
-      "/en/membership",
-    );
+    expect(
+      screen.getByRole("link", { name: `Unlock ${product.name.en}` }),
+    ).toHaveAttribute("href", `/en/shop/${product.slug}`);
   });
 });

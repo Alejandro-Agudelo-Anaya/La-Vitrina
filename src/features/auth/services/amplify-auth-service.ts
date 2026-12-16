@@ -8,6 +8,9 @@ import { getInternalEmail } from "@/features/auth/services/internal-identity";
 import { getAdminDatabase } from "@/infrastructure/database/client";
 import { addresses, profiles } from "@/infrastructure/database/schema";
 
+export class InvalidCredentials extends Error {}
+export class UsernameTaken extends Error {}
+
 interface AuthUser {
   id: string;
   name?: string | null;
@@ -32,7 +35,11 @@ function getBackendConfig() {
   return { baseUrl, publishableKey };
 }
 
-async function authRequest(path: string, body: Record<string, unknown>, origin: string) {
+async function authRequest(
+  path: string,
+  body: Record<string, unknown>,
+  origin: string,
+) {
   const { baseUrl, publishableKey } = getBackendConfig();
   const response = await fetch(`${baseUrl}${path}`, {
     method: "POST",
@@ -47,22 +54,42 @@ async function authRequest(path: string, body: Record<string, unknown>, origin: 
   });
   const payload = (await response.json().catch(() => ({}))) as AuthAnswer;
   if (!response.ok) {
-    throw new Error(payload.message ?? payload.code ?? "Authentication failed");
+    if (
+      path === "/auth/sign-up/email" &&
+      payload.code?.startsWith("USER_ALREADY_EXISTS")
+    )
+      throw new UsernameTaken();
+    if (
+      path === "/auth/sign-in/email" &&
+      [400, 401, 403].includes(response.status)
+    )
+      throw new InvalidCredentials();
+    throw new Error("Authentication failed");
   }
   return { payload, response };
 }
 
 export async function registerMember(input: RegistrationInput, origin: string) {
   const email = getInternalEmail(input.username);
-  const { payload, response } = await authRequest("/auth/sign-up/email", {
-    email,
-    password: input.password,
-    name: `${input.firstName} ${input.lastName}`,
-  }, origin);
+  const { database } = await getAdminDatabase();
+  const [existing] = await database
+    .select({ username: profiles.username })
+    .from(profiles)
+    .where(eq(profiles.username, input.username))
+    .limit(1);
+  if (existing) throw new UsernameTaken();
+  const { payload, response } = await authRequest(
+    "/auth/sign-up/email",
+    {
+      email,
+      password: input.password,
+      name: `${input.firstName} ${input.lastName}`,
+    },
+    origin,
+  );
   const user = payload.data?.user ?? payload.user;
   if (!user?.id) throw new Error("Auth provider did not return a user");
 
-  const { database } = await getAdminDatabase();
   await database.transaction(async (transaction) => {
     await transaction.insert(profiles).values({
       ownerId: user.id,
@@ -97,12 +124,16 @@ export async function signInMember(input: LoginInput, origin: string) {
     .from(profiles)
     .where(eq(profiles.username, input.username))
     .limit(1);
-  if (!profile) throw new Error("Invalid username or password");
+  if (!profile) throw new InvalidCredentials();
 
-  const { payload, response } = await authRequest("/auth/sign-in/email", {
-    email,
-    password: input.password,
-  }, origin);
+  const { payload, response } = await authRequest(
+    "/auth/sign-in/email",
+    {
+      email,
+      password: input.password,
+    },
+    origin,
+  );
   const user = payload.data?.user ?? payload.user;
   if (!user?.id) throw new Error("Invalid username or password");
   return { user, setCookieHeaders: response.headers.getSetCookie() };

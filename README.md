@@ -4,6 +4,22 @@
 
 Vitrina Sport is a bilingual sports-commerce implementation showcase built with Next.js App Router, TypeScript, Tailwind CSS, Zod, Drizzle ORM, and AWS Amplify Gen 3 managed PostgreSQL/Better Auth. It is designed to demonstrate catalog and inventory, guest/member commerce, Placetopay integrations, order tracking, accelerated delivery simulation, and an interactive explanation hub.
 
+[Respuestas de Alejandro Agudelo Anaya y diagramas de ambos flujos (PDF)](https://vitrina.alejoanaya.dev/answer.pdf) · [Archivo del repositorio](public/answer.pdf)
+
+## Vitrina+ sandbox
+
+Open [the membership page](https://vitrina.alejoanaya.dev/es/membership) after registration. Hosted checkout supports a one-month purchase with optional tokenization. The Gateway preset requires explicit consent, checks instrument requirements and submits the first payment with a token. Only approval activates the plan. Membership includes the Altura jersey collection and member prices.
+
+The server stores the encrypted token and authorized terms in a private table. The demo derives a per-account key from the sandbox secret. Changing that secret requires reauthorization or re-encryption. Turning autopay off deletes the local token and preserves the paid period. A price change pauses renewal. The delivery simulator never advances billing.
+
+The protected delivery tick checks due plans and pending payments. Signed-in storefront visits also check that account. An unattended schedule has not been verified with the available AWS permissions. The test-renewal button explicitly purchases one additional sandbox month. Each cycle locks the membership and uses a unique payment key before contacting the provider.
+
+## Checkout integral
+
+The public site uses sandbox payment services. Open [the Spanish study guide](https://vitrina.alejoanaya.dev/explination), [the interactive sequence diagram](https://vitrina.alejoanaya.dev/flow-diagram) and [the authenticated payment lab](https://vitrina.alejoanaya.dev/es/payment-lab). See the [latest test matrix and provider constraints](docs/evidence/checkout-integral.md).
+
+The cart supports hosted WebCheckout, hosted partial payments and direct Gateway scenarios. Cards for direct sandbox scenarios are selected on the server. Never enter real payment data. Recent payments are accessible in the same browser from the cart. A pending status must be reconciled before trying another charge.
+
 ## Live URLs
 
 | Surface | URL |
@@ -16,7 +32,7 @@ Vitrina Sport is a bilingual sports-commerce implementation showcase built with 
 | Repository | `https://github.com/Alejandro-Agudelo-Anaya/La-Vitrina` |
 | Local app | `http://localhost:3000` |
 
-`vitrina.alejoanaya.dev` now serves the Amplify Gen 3 production environment. Production and preview each have their own managed PostgreSQL backend, Better Auth configuration, four applied migrations, and seeded inventory. The domain was moved from the legacy Amplify Hosting app after the Gen 3 production health check succeeded.
+`vitrina.alejoanaya.dev` now serves the Amplify Gen 3 production environment. Production and preview each have their own managed PostgreSQL backend, Better Auth configuration, five applied migrations, and seeded inventory. The domain was moved from the legacy Amplify Hosting app after the Gen 3 production health check succeeded.
 
 ## Current Status
 
@@ -29,7 +45,7 @@ Vitrina Sport is a bilingual sports-commerce implementation showcase built with 
 | WebCheckout order, stock reservation, return verification, and reconciliation | Deployed and sandbox-approved payment tested |
 | Gateway information/interests/balance/process/query/search/actions/tokenization | Authenticated sandbox lab deployed |
 | Approved, pending, and rejected evidence | Recorded from real sandbox calls |
-| Membership tokenized checkout, plan, entitlement, and invoice history | Deployed; final token OTP requires a reachable mailbox |
+| Membership tokenized checkout, plan, entitlement, and invoice history | Gateway signup, renewal and cancellation tested. Hosted OTP requires a reachable mailbox |
 | Delivery state machine, x1/x2 time, jumps, events, and idempotent wallet credit | Deployed |
 | Searchable assessment/explanation hub and downloadable diagrams | Deployed |
 | Lambda delivery-tick function | Created; EventBridge rule awaits `events:PutRule` / `events:PutTargets` |
@@ -129,9 +145,9 @@ AMPLIFY_BACKEND_URL=http://localhost:3001 npm run db:seed
 The seed is idempotent and writes real rows for:
 
 - Six categories
-- Six products
-- Seventeen product variants and stock levels
-- Six product media records
+- Seven products
+- Twenty product variants and stock levels
+- Seven product media records
 
 The local product images are documented in `public/products/README.md`. Replace demonstration media with owned/licensed catalog photography before commercial use.
 
@@ -149,20 +165,13 @@ npm run test:e2e
 
 ## Measured Quality
 
-Last full local evidence run:
+The integrated checkout passed ESLint, type checking, 48 Vitest tests across 16 files and the Next.js production build. The Playwright suite includes 13 public checks and two optional preview tests. It covers registration, validation in both languages, cart recovery, WebCheckout test data, Gateway, membership access, mobile layout, the payment diagram and the PDF. The public checks use isolated guest carts and simulate payment failures without charging a payment method.
 
-- Vitest: 12 files, 33 assertions passed.
-- Playwright: 3 production smoke tests passed.
-- Build: 39 routes generated; cart, checkout, auth, payments, simulation, and job routes are dynamic server routes.
-- Coverage: 14.94% lines, 14.03% statements, 17.90% functions, 12.48% branches across the whole feature/infrastructure surface, including provider adapters and UI. Domain-heavy modules have higher focused coverage; the low total is retained as an explicit risk, not hidden.
+For the two additional browser tests, set `PLAYWRIGHT_BASE_URL` to the Amplify preview origin and run `VITRINA_SANDBOX_QA=1 npm run test:e2e`. These tests create disposable accounts and sandbox orders. Each successful Gateway order consumes one unit of preview stock. Keep the flag off on production.
 
-```mermaid
-pie title Vitrina validation surfaces
-  "Unit assertions" : 33
-  "Production E2E smoke" : 3
-  "Sandbox transaction outcomes" : 3
-  "Deployed environments" : 2
-```
+Choose **WebCheckout** on the checkout screen to see the sandbox card panel. Copy the selected number and use the displayed expiry and CVV in the hosted form. Gateway uses the selected outcome on the server. Use only fictional data. [Placetopay test cards](https://docs.placetopay.dev/gateway/testing-card/).
+
+See [integration evidence](docs/evidence/checkout-integral.md) for sandbox transactions and limitations. The earlier coverage baseline was 14.94% lines and has not been remeasured for this release.
 
 Focused evidence is recorded in `docs/evidence/placetopay-sandbox-evidence.md`. Generated reports under `coverage/`, `playwright-report/`, and `test-results/` are ignored and must be regenerated per execution.
 

@@ -16,10 +16,10 @@
   --surface: #ffffff;
   --surface-raised: #ebe7dc;
   --ink: #111315;
-  --muted: #646a6e;
+  --muted: #585e62;
   --line: rgb(17 19 21 / 0.14);
   --signal: #d7ff3f;
-  --action: #ff5a36;
+  --action: #b93317;
   --info: #2a73ff;
 }
 
@@ -80,7 +80,9 @@ a {
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  transition: background-color 180ms ease, color 180ms ease;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
 .header-icon-button:hover {
@@ -116,4 +118,38 @@ a {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 3px;
+}
+button:enabled,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+input,
+select,
+fieldset {
+  min-width: 0;
+  max-width: 100%;
+}
+#catalog-search {
+  scroll-margin-top: 7rem;
+}
+@media (max-width: 380px) {
+  .header-icon-button {
+    width: 2.4rem;
+  }
+}
+
+#guide article {
+  overflow-wrap: anywhere;
+}
+
+#guide pre {
+  overflow-wrap: normal;
 }

@@ -9,6 +9,7 @@ import {
   createGuestCartHandle,
   getGuestCart,
   getMemberCart,
+  guestCookieValue,
   GUEST_COOKIE_NAME,
   updateGuestCartItem,
   updateMemberCartItem,
@@ -32,7 +33,7 @@ async function requireGuestHandle() {
 
 async function getCartHandle(create = false) {
   const cookieStore = await cookies();
-  const existing = cookieStore.get(GUEST_COOKIE_NAME)?.value;
+  const existing = guestCookieValue(cookieStore.get(GUEST_COOKIE_NAME)?.value);
   if (existing) return existing;
   if (!create) return null;
 
@@ -49,7 +50,8 @@ async function getCartHandle(create = false) {
 
 export async function GET() {
   const member = await getCurrentMember();
-  if (member) return NextResponse.json({ cart: await getMemberCart(member.user.id) });
+  if (member)
+    return NextResponse.json({ cart: await getMemberCart(member.user.id) });
   const handle = await getCartHandle();
   const cart = handle
     ? await getGuestCart(handle)
@@ -62,12 +64,22 @@ export async function POST(request: Request) {
     const input = addItemSchema.parse(await request.json());
     const member = await getCurrentMember();
     const cart = member
-      ? await addMemberCartItem(member.user.id, input.variantSku, input.quantity)
-      : await addGuestCartItem(await requireGuestHandle(), input.variantSku, input.quantity);
+      ? await addMemberCartItem(
+          member.user.id,
+          input.variantSku,
+          input.quantity,
+        )
+      : await addGuestCartItem(
+          await requireGuestHandle(),
+          input.variantSku,
+          input.quantity,
+        );
     return NextResponse.json({ cart });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Invalid cart request" },
+      {
+        error: error instanceof RangeError ? "stock" : "cart_unavailable",
+      },
       { status: 400 },
     );
   }
@@ -78,15 +90,27 @@ export async function PATCH(request: Request) {
     const input = updateItemSchema.parse(await request.json());
     const member = await getCurrentMember();
     if (member) {
-      return NextResponse.json({ cart: await updateMemberCartItem(member.user.id, input.itemId, input.quantity) });
+      return NextResponse.json({
+        cart: await updateMemberCartItem(
+          member.user.id,
+          input.itemId,
+          input.quantity,
+        ),
+      });
     }
     const handle = await getCartHandle();
     if (!handle) throw new Error("Cart was not found");
-    const cart = await updateGuestCartItem(handle, input.itemId, input.quantity);
+    const cart = await updateGuestCartItem(
+      handle,
+      input.itemId,
+      input.quantity,
+    );
     return NextResponse.json({ cart });
   } catch (error) {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Invalid cart request" },
+      {
+        error: error instanceof RangeError ? "stock" : "cart_unavailable",
+      },
       { status: 400 },
     );
   }

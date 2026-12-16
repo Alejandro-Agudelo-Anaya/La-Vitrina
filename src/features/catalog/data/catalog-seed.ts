@@ -14,7 +14,9 @@ const seedProducts = [
     memberPriceMinor: 629_910,
     currency: "COP",
     premiumOnly: false,
-    media: [{ src: "/products/velocity-trail.webp", alt: "Velocity Trail 01 shoe" }],
+    media: [
+      { src: "/products/velocity-trail.webp", alt: "Velocity Trail 01 shoe" },
+    ],
     variants: [
       { id: "vt01-40-citron", size: "40", color: "citron", stock: 7 },
       { id: "vt01-41-citron", size: "41", color: "citron", stock: 11 },
@@ -35,7 +37,9 @@ const seedProducts = [
     memberPriceMinor: 440_910,
     currency: "COP",
     premiumOnly: false,
-    media: [{ src: "/products/apex-shell.webp", alt: "Apex Training Shell jacket" }],
+    media: [
+      { src: "/products/apex-shell.webp", alt: "Apex Training Shell jacket" },
+    ],
     variants: [
       { id: "ats-s-ink", size: "S", color: "ink", stock: 5 },
       { id: "ats-m-ink", size: "M", color: "ink", stock: 9 },
@@ -55,7 +59,12 @@ const seedProducts = [
     memberPriceMinor: 296_910,
     currency: "COP",
     premiumOnly: false,
-    media: [{ src: "/products/peloton-jersey.webp", alt: "Peloton Pro cycling jersey" }],
+    media: [
+      {
+        src: "/products/peloton-jersey.webp",
+        alt: "Peloton Pro cycling jersey",
+      },
+    ],
     variants: [
       { id: "ppj-s-blue", size: "S", color: "blue", stock: 3 },
       { id: "ppj-m-blue", size: "M", color: "blue", stock: 8 },
@@ -75,7 +84,12 @@ const seedProducts = [
     memberPriceMinor: 521_910,
     currency: "COP",
     premiumOnly: false,
-    media: [{ src: "/products/field-control.webp", alt: "Field Control football boot" }],
+    media: [
+      {
+        src: "/products/field-control.webp",
+        alt: "Field Control football boot",
+      },
+    ],
     variants: [
       { id: "fc-40-coral", size: "40", color: "coral", stock: 5 },
       { id: "fc-41-coral", size: "41", color: "coral", stock: 6 },
@@ -114,10 +128,35 @@ const seedProducts = [
     memberPriceMinor: 260_910,
     currency: "COP",
     premiumOnly: true,
-    media: [{ src: "/products/reset-kit.webp", alt: "Reset compression recovery kit" }],
+    media: [
+      {
+        src: "/products/reset-kit.webp",
+        alt: "Reset compression recovery kit",
+      },
+    ],
     variants: [
       { id: "rck-m-black", size: "M", color: "black", stock: 12 },
       { id: "rck-l-black", size: "L", color: "black", stock: 8 },
+    ],
+  },
+  {
+    id: "altura-jersey",
+    slug: "altura-jersey",
+    name: { es: "Altura Jersey", en: "Altura Jersey" },
+    description: {
+      es: "Camiseta de ciclismo con paneles de malla, puños de alta visibilidad y estampado topográfico.",
+      en: "Cycling jersey with mesh panels, high-visibility cuffs and a contour print.",
+    },
+    category: "cycling",
+    priceMinor: 399_900,
+    memberPriceMinor: 359_910,
+    currency: "COP",
+    premiumOnly: true,
+    media: [{ src: "/products/altura.webp", alt: "Altura Jersey · Vitrina+" }],
+    variants: [
+      { id: "alt-s", size: "S", color: "graphite", stock: 4 },
+      { id: "alt-m", size: "M", color: "graphite", stock: 6 },
+      { id: "alt-l", size: "L", color: "graphite", stock: 5 },
     ],
   },
 ] satisfies Product[];

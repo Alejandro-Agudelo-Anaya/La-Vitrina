@@ -1,6 +1,8 @@
 const fractionDigitsByCurrency = new Map<string, number>();
 
 function getFractionDigits(currency: string, locale: string): number {
+  // This catalog stores COP in whole pesos, independently of the runtime ICU version.
+  if (currency === "COP") return 0;
   const cacheKey = `${currency}:${locale}`;
   const cached = fractionDigitsByCurrency.get(cacheKey);
 
@@ -18,7 +20,15 @@ function getFractionDigits(currency: string, locale: string): number {
   return digits;
 }
 
-export function formatMoney(minorUnits: number, currency: string, locale: string): string {
+export function majorAmount(minor: number, currency: string) {
+  return minor / 10 ** getFractionDigits(currency, "en-US");
+}
+
+export function formatMoney(
+  minorUnits: number,
+  currency: string,
+  locale: string,
+): string {
   if (!Number.isSafeInteger(minorUnits)) {
     throw new TypeError("Money must be represented as integer minor units");
   }
@@ -29,10 +39,16 @@ export function formatMoney(minorUnits: number, currency: string, locale: string
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(minorUnits / divisor);
 }
 
-export function parseMoney(value: string, locale: string, currency = "USD"): number {
+export function parseMoney(
+  value: string,
+  locale: string,
+  currency = "USD",
+): number {
   const trimmedValue = value.trim();
   if (!trimmedValue) {
     throw new TypeError("Money value cannot be empty");
@@ -43,7 +59,8 @@ export function parseMoney(value: string, locale: string, currency = "USD"): num
     currency,
   }).formatToParts(123_456.78);
   const groupSymbol = parts.find((part) => part.type === "group")?.value ?? ",";
-  const decimalSymbol = parts.find((part) => part.type === "decimal")?.value ?? ".";
+  const decimalSymbol =
+    parts.find((part) => part.type === "decimal")?.value ?? ".";
   const normalized = trimmedValue
     .replaceAll(" ", "")
     .replaceAll(groupSymbol, "")
